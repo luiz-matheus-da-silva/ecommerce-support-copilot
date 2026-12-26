@@ -12,11 +12,12 @@ export type OpenRouterConfig = {
   provider: { sort: { by: string; partition: string } };
 };
 
-// Implementação concreta de LLMPort usando OpenRouter (API compatível com a da
-// OpenAI, dando acesso a vários modelos por trás de uma única integração).
-// Baseado no padrão do projeto de agendamento médico, com uma correção: lá, o
-// `catch` devolvia `success: true` por engano — aqui o `success` reflete o que
-// de fato aconteceu, para quem consome não precisar adivinhar olhando `error`.
+// Concrete implementation of LLMPort using OpenRouter (an OpenAI-compatible
+// API, giving access to many models behind a single integration). Based on
+// the pattern from the original medical appointment project, with one fix:
+// there, the `catch` block returned `success: true` by mistake — here
+// `success` reflects what actually happened, so callers don't have to guess
+// by inspecting `error`.
 export class OpenRouterLLMAdapter implements LLMPort {
   private readonly config: OpenRouterConfig;
   private readonly llmClient: ChatOpenAI;

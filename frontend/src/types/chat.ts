@@ -4,7 +4,7 @@ export type ChatMessage = {
   id: string;
   role: ChatRole;
   content: string;
-  createdAt: string; // ISO — usado para o timestamp sob cada balão
+  createdAt: string; // ISO — used for the timestamp under each bubble
 };
 
 export type SendMessageResponse = {

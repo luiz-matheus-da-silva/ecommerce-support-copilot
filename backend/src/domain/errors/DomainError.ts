@@ -1,6 +1,6 @@
-// Erro base do domínio: usado para distinguir "regra de negócio violada"
-// (previsível, deve virar mensagem amigável) de bug/exceção inesperada
-// (deve ser logado e tratado como falha real).
+// Base domain error: used to distinguish "a business rule was violated"
+// (expected, should become a friendly message) from a bug/unexpected
+// exception (should be logged and treated as a real failure).
 export class DomainError extends Error {
   constructor(message: string) {
     super(message);
@@ -10,7 +10,7 @@ export class DomainError extends Error {
 
 export class OrderNotFoundError extends DomainError {
   constructor(orderNumber: string) {
-    super(`Pedido "${orderNumber}" não foi encontrado.`);
+    super(`Order "${orderNumber}" was not found.`);
     this.name = 'OrderNotFoundError';
   }
 }

@@ -1,6 +1,6 @@
-// Entidade de domínio: um objeto simples (plain TS type), sem nada de Prisma/HTTP.
-// A camada de infraestrutura (PrismaCustomerRepository) é quem traduz o registro
-// do banco para este formato — o domínio nunca "sabe" que existe um Postgres.
+// Domain entity: a plain TS type, with nothing from Prisma/HTTP.
+// The infrastructure layer (PrismaCustomerRepository) translates the database
+// record into this shape — the domain never "knows" Postgres exists.
 export type Customer = {
   id: string;
   name: string;

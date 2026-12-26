@@ -7,9 +7,10 @@ export type OrderItem = {
   unitPriceCents: number;
 };
 
-// Entidade raiz de agregado (Aggregate Root, no sentido de DDD): um Order "carrega"
-// seus itens. Quem quiser alterar itens de um pedido, passa pelo Order — não existe
-// um "OrderItemRepository" solto, porque item de pedido não faz sentido sem o pedido.
+// Aggregate root (in the DDD sense): an Order "carries" its items. Anyone who
+// wants to change an order's items goes through the Order — there is no
+// standalone "OrderItemRepository", because an order item makes no sense
+// without its order.
 export type Order = {
   id: string;
   number: string;

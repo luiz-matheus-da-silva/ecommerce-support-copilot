@@ -1,11 +1,12 @@
-// Value Object: representa dinheiro sempre em centavos (inteiro), nunca em float.
-// Evita o clássico bug de ponto flutuante (0.1 + 0.2 !== 0.3) ao somar valores monetários.
+// Value object: always represents money as integer cents, never a float.
+// Avoids the classic floating-point bug (0.1 + 0.2 !== 0.3) when adding money.
 export class Money {
   private readonly cents: number;
 
-  // Sem "parameter properties" (`constructor(private readonly x)`): esse açúcar
-  // sintático do TypeScript gera código na compilação, e o Node roda `.ts`
-  // nativamente só removendo tipos (strip-only), sem suportar transformações.
+  // No "parameter properties" (`constructor(private readonly x)`): that
+  // TypeScript syntax sugar generates code at compile time, and Node runs
+  // `.ts` natively by only stripping types (strip-only), without supporting
+  // that kind of transformation.
   private constructor(cents: number) {
     this.cents = cents;
   }
@@ -31,6 +32,10 @@ export class Money {
     return this.cents / 100;
   }
 
+  // Defaults to pt-BR/BRL: the store's catalog and prices are Brazilian
+  // data, independent of whichever UI language the frontend's switcher has
+  // selected (pt-BR/en-US/es) — same way a real store's prices don't change
+  // currency just because a visitor reads the site in English.
   format(locale = 'pt-BR', currency = 'BRL'): string {
     return new Intl.NumberFormat(locale, { style: 'currency', currency }).format(this.toDecimal());
   }

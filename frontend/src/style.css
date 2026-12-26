@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
-/* Tokens do widget de suporte. O mundo visual é o de etiqueta/recibo de envio:
-   papel kraft como base, tinta de carimbo como acento, selos de status
-   coloridos por estado do pedido — nada de cinza/indigo genérico de chat. */
+/* Tokens for the support widget. The visual world is a shipping
+   label/receipt: kraft paper as the base, stamp ink as the accent, colored
+   status badges per order state — no generic chat gray/indigo. */
 @theme {
   --font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;

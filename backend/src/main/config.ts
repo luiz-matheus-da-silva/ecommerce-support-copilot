@@ -1,12 +1,13 @@
 import { z } from 'zod/v3';
 
-// Valida as variáveis de ambiente UMA vez, na subida da aplicação (fail-fast).
-// Se faltar algo obrigatório, o processo nem chega a tentar escutar a porta —
-// é melhor quebrar aqui, com uma mensagem clara, do que no meio de uma request.
+// Validates environment variables ONCE, at application boot (fail-fast). If
+// something required is missing, the process doesn't even try to listen on
+// the port — better to break here, with a clear message, than in the middle
+// of a request.
 const EnvSchema = z.object({
   PORT: z.string().default('3000'),
-  DATABASE_URL: z.string({ required_error: 'DATABASE_URL não configurada' }),
-  OPENROUTER_API_KEY: z.string({ required_error: 'OPENROUTER_API_KEY não configurada' }),
+  DATABASE_URL: z.string({ required_error: 'DATABASE_URL is not set' }),
+  OPENROUTER_API_KEY: z.string({ required_error: 'OPENROUTER_API_KEY is not set' }),
 });
 
 const env = EnvSchema.parse(process.env);

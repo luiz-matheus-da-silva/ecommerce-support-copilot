@@ -1,7 +1,8 @@
-// Não usamos `enum` do TypeScript de propósito: o Node nativo (--experimental-strip-types,
-// usado neste projeto) só remove tipos, não transforma código — e `enum` gera código
-// JS em tempo de compilação, o que quebraria ao rodar .ts direto sem build step.
-// Union type + array de valores é o equivalente "runtime-safe" para esse cenário.
+// We deliberately avoid TypeScript's `enum`: the native Node runtime
+// (--experimental-strip-types, used in this project) only strips types, it
+// doesn't transform code — and `enum` generates JS at compile time, which
+// would break when running .ts directly with no build step. A union type +
+// array of values is the "runtime-safe" equivalent for this scenario.
 export const ORDER_STATUSES = [
   'pending',
   'paid',

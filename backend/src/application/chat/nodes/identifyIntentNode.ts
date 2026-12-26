@@ -2,12 +2,12 @@ import { getSystemPrompt, getUserPromptTemplate, IntentSchema } from '../prompts
 import type { LLMPort } from '../../ports/LLMPort.ts';
 import type { ChatState } from '../graph.ts';
 
-// Nó de entrada: transforma a mensagem livre do cliente em dados estruturados
-// (intent + orderNumber). Depende só de LLMPort — não sabe se por trás tem
-// OpenRouter, Anthropic ou um mock de teste.
+// Entry node: turns the customer's free-form message into structured data
+// (intent + orderNumber). Depends only on LLMPort — it doesn't know whether
+// OpenRouter, Anthropic, or a test mock is behind it.
 export function createIdentifyIntentNode(llm: LLMPort) {
   return async (state: ChatState): Promise<Partial<ChatState>> => {
-    console.log('🔍 Identificando intenção...');
+    console.log('🔍 Identifying intent...');
     const input = state.messages.at(-1)!.text;
 
     try {
@@ -18,17 +18,17 @@ export function createIdentifyIntentNode(llm: LLMPort) {
       );
 
       if (!result.success || !result.data) {
-        console.log(`⚠️  Falha ao identificar intenção: ${result.error}`);
+        console.log(`⚠️  Failed to identify intent: ${result.error}`);
         return { intent: 'unknown', error: result.error };
       }
 
-      console.log(`✅ Intenção identificada: ${result.data.intent}`);
+      console.log(`✅ Intent identified: ${result.data.intent}`);
       return { ...result.data };
     } catch (error) {
-      console.error('❌ Erro no nó identifyIntent:', error);
+      console.error('❌ Error in the identifyIntent node:', error);
       return {
         intent: 'unknown',
-        error: error instanceof Error ? error.message : 'Falha ao identificar intenção',
+        error: error instanceof Error ? error.message : 'Failed to identify intent',
       };
     }
   };

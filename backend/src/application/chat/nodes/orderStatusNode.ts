@@ -1,17 +1,18 @@
 import type { OrderRepositoryPort } from '../../ports/OrderRepositoryPort.ts';
 import type { ChatState } from '../graph.ts';
 
-// Nó 100% determinístico: nenhuma chamada a LLM aqui. Decidir "o pedido existe?"
-// é regra de negócio/consulta a dado real, não algo que devemos confiar à IA
-// (ela já fez a parte dela, que é entender a pergunta e extrair o orderNumber).
+// 100% deterministic node: no LLM call here. Deciding "does the order
+// exist?" is a business rule/real data query, not something we should trust
+// to the AI (it already did its part — understanding the question and
+// extracting the orderNumber).
 export function createOrderStatusNode(orderRepository: OrderRepositoryPort) {
   return async (state: ChatState): Promise<Partial<ChatState>> => {
-    console.log('📦 Consultando status do pedido...');
+    console.log('📦 Checking order status...');
 
     if (!state.orderNumber) {
       return {
         actionSuccess: false,
-        actionError: 'Número do pedido não informado',
+        actionError: 'Order number not provided',
       };
     }
 
@@ -19,23 +20,23 @@ export function createOrderStatusNode(orderRepository: OrderRepositoryPort) {
       const order = await orderRepository.findByNumber(state.orderNumber);
 
       if (!order) {
-        console.log(`⚠️  Pedido não encontrado: ${state.orderNumber}`);
+        console.log(`⚠️  Order not found: ${state.orderNumber}`);
         return {
           actionSuccess: false,
-          actionError: `Pedido ${state.orderNumber} não encontrado`,
+          actionError: `Order ${state.orderNumber} not found`,
         };
       }
 
-      console.log(`✅ Pedido encontrado: ${order.number} (${order.status})`);
+      console.log(`✅ Order found: ${order.number} (${order.status})`);
       return {
         actionSuccess: true,
         orderData: order,
       };
     } catch (error) {
-      console.error('❌ Erro no nó orderStatus:', error);
+      console.error('❌ Error in the orderStatus node:', error);
       return {
         actionSuccess: false,
-        actionError: error instanceof Error ? error.message : 'Falha ao consultar pedido',
+        actionError: error instanceof Error ? error.message : 'Failed to check order',
       };
     }
   };

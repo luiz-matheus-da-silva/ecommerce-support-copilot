@@ -5,7 +5,7 @@ import tailwindcss from '@tailwindcss/vite';
 export default defineConfig({
   plugins: [vue(), tailwindcss()],
   server: {
-    // Evita CORS em dev: o front chama /api/chat e o Vite redireciona pro backend.
+    // Avoids CORS in dev: the frontend calls /api/chat and Vite proxies it to the backend.
     proxy: {
       '/api': {
         target: 'http://localhost:3000',

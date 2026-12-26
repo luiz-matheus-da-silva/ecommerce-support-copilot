@@ -3,25 +3,26 @@ import assert from 'node:assert/strict';
 import { buildApp } from '../src/main/container.ts';
 import { prisma } from '../src/infrastructure/persistence/prisma/client.ts';
 
-// Teste de ponta a ponta de verdade: sobe o servidor Fastify real, usa o banco
-// Postgres real (populado pelo seed) e faz chamada real à LLM via OpenRouter.
-// Exige DATABASE_URL e OPENROUTER_API_KEY configuradas e `npm run db:seed`
-// já executado. Sem mocks de propósito — ver README, seção "Testes".
-describe('Chat - Consulta de status de pedido (E2E)', async () => {
+// A real end-to-end test: starts the real Fastify server, uses the real
+// Postgres database (populated by the seed), and makes a real call to the
+// LLM via OpenRouter. Requires DATABASE_URL and OPENROUTER_API_KEY to be set
+// and `npm run db:seed` to have run already. No mocks on purpose — see
+// README, "Tests" section.
+describe('Chat - Order status lookup (E2E)', async () => {
   const app = buildApp();
   let existingOrderNumber = '';
 
   before(async () => {
     const anyOrder = await prisma.order.findFirst();
-    assert.ok(anyOrder, 'Rode `npm run db:seed` antes de rodar os testes E2E');
+    assert.ok(anyOrder, 'Run `npm run db:seed` before running the E2E tests');
     existingOrderNumber = anyOrder!.number;
   });
 
-  it('retorna o status de um pedido existente', async () => {
+  it('returns the status of an existing order', async () => {
     const response = await app.inject({
       method: 'POST',
       url: '/chat',
-      payload: { question: `Qual o status do pedido ${existingOrderNumber}?` },
+      payload: { question: `What is the status of order ${existingOrderNumber}?` },
     });
 
     assert.equal(response.statusCode, 200);
@@ -29,11 +30,11 @@ describe('Chat - Consulta de status de pedido (E2E)', async () => {
     assert.ok(body.reply.length > 0);
   });
 
-  it('responde educadamente quando o pedido não existe', async () => {
+  it('replies politely when the order does not exist', async () => {
     const response = await app.inject({
       method: 'POST',
       url: '/chat',
-      payload: { question: 'Qual o status do pedido ORD-999999?' },
+      payload: { question: 'What is the status of order ORD-999999?' },
     });
 
     assert.equal(response.statusCode, 200);

@@ -1,9 +1,9 @@
 import { storeToRefs } from 'pinia';
 import { useChatStore } from '../stores/chatStore.ts';
 
-// Composable: a "ponte" entre componentes Vue e a store. Os componentes nunca
-// importam a store diretamente — só este composable. Se amanhã trocarmos Pinia
-// por outra solução de estado, só este arquivo muda.
+// Composable: the "bridge" between Vue components and the store. Components
+// never import the store directly — only this composable. If Pinia gets
+// swapped for another state solution later, only this file changes.
 export function useChat() {
   const store = useChatStore();
   const { messages, isLoading, errorMessage } = storeToRefs(store);

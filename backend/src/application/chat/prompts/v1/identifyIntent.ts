@@ -1,54 +1,55 @@
 import { z } from 'zod';
 
-// Fase 1: só existem duas intenções reais. As intenções de 'return_refund',
-// 'product_question' e 'complaint' estão comentadas de propósito — são o roteiro
-// das Fases 4 a 6 (RAG, multi-agente, human-in-the-loop). Adicionar uma nova
-// intenção aqui é o único lugar que precisa mudar para o roteador reconhecê-la;
-// o grafo (chat/graph.ts) já tem o "else" (unknown) cobrindo o que ainda não existe.
+// Phase 1: only two real intents exist. The 'return_refund',
+// 'product_question' and 'complaint' intents are deliberately commented
+// out — they're the roadmap for Phases 4 to 6 (RAG, multi-agent,
+// human-in-the-loop). Adding a new intent is the only place that needs to
+// change for the router to recognize it; the graph (chat/graph.ts) already
+// has the "else" (unknown) covering what doesn't exist yet.
 export const IntentSchema = z.object({
   intent: z.enum([
     'order_status',
-    // 'return_refund',     // Fase 4
-    // 'product_question',  // Fase 4 (RAG)
-    // 'complaint',         // Fase 6 (human-in-the-loop)
+    // 'return_refund',     // Phase 4
+    // 'product_question',  // Phase 4 (RAG)
+    // 'complaint',         // Phase 6 (human-in-the-loop)
     'unknown',
-  ]).describe('A intenção do cliente'),
-  orderNumber: z.string().optional().describe('Número do pedido, ex.: ORD-000123'),
-  customerEmail: z.string().optional().describe('E-mail do cliente, se mencionado'),
+  ]).describe('The customer\'s intent'),
+  orderNumber: z.string().optional().describe('Order number, e.g. ORD-000123'),
+  customerEmail: z.string().optional().describe('Customer email, if mentioned'),
 });
 
 export type IntentData = z.infer<typeof IntentSchema>;
 
 export const getSystemPrompt = () => {
   return JSON.stringify({
-    role: 'Classificador de Intenção para Atendimento de E-commerce',
-    task: 'Identificar a intenção do cliente e extrair os dados necessários para resolvê-la',
+    role: 'Intent Classifier for E-commerce Support',
+    task: "Identify the customer's intent and extract the data needed to resolve it",
     rules: {
       order_status: {
-        description: 'Cliente quer saber o status/situação de um pedido já feito',
-        keywords: ['meu pedido', 'cadê', 'status', 'rastreio', 'chegou', 'order'],
+        description: 'Customer wants to know the status of an order they already placed',
+        keywords: ['my order', 'where is', 'status', 'tracking', 'arrived', 'order'],
         required_fields: ['orderNumber'],
       },
       unknown: {
-        description: 'Qualquer outro assunto (devolução, dúvida de produto, reclamação, ou algo não relacionado a e-commerce)',
-        note: 'Ainda não implementado nesta fase do projeto — sempre classifique como unknown se não for claramente order_status',
+        description: 'Any other topic (return, product question, complaint, or something unrelated to e-commerce)',
+        note: 'Not implemented yet at this stage of the project — always classify as unknown if it is not clearly order_status',
       },
     },
     extraction_instructions: {
-      orderNumber: 'Procure um padrão como "ORD-" seguido de números. Se o cliente não informar o número exato, deixe em branco.',
-      customerEmail: 'Extraia apenas se o cliente mencionar explicitamente um e-mail.',
+      orderNumber: 'Look for a pattern like "ORD-" followed by numbers. If the customer does not give the exact number, leave it blank.',
+      customerEmail: 'Extract only if the customer explicitly mentions an email.',
     },
     examples: [
       {
-        input: 'Oi, meu pedido ORD-004821 ainda não chegou, o que houve?',
+        input: "Hi, my order ORD-004821 still hasn't arrived, what happened?",
         output: { intent: 'order_status', orderNumber: 'ORD-004821' },
       },
       {
-        input: 'Quero devolver um produto que comprei',
+        input: 'I want to return a product I bought',
         output: { intent: 'unknown' },
       },
       {
-        input: 'Vocês vendem fones de ouvido bluetooth?',
+        input: 'Do you sell bluetooth headphones?',
         output: { intent: 'unknown' },
       },
     ],
@@ -59,9 +60,9 @@ export const getUserPromptTemplate = (question: string) => {
   return JSON.stringify({
     question,
     instructions: [
-      'Analise a mensagem do cliente e determine a intenção',
-      'Extraia o número do pedido se houver',
-      'Responda apenas com os campos presentes na mensagem',
+      "Analyze the customer's message and determine the intent",
+      'Extract the order number if present',
+      'Only respond with the fields present in the message',
     ],
   });
 };

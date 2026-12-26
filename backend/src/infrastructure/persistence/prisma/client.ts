@@ -1,5 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 
-// Instância única do Prisma Client (singleton). Evita o erro clássico de esgotar
-// o pool de conexões do Postgres por criar um PrismaClient novo a cada request.
+// Single Prisma Client instance (singleton). Avoids the classic mistake of
+// exhausting the Postgres connection pool by creating a new PrismaClient on
+// every request.
 export const prisma = new PrismaClient();

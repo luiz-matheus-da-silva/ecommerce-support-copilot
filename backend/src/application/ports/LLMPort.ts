@@ -6,10 +6,11 @@ export type LLMResult<T> = {
   error?: string;
 };
 
-// Porta (interface) que a camada de aplicação define e a infraestrutura implementa
-// (Dependency Inversion Principle). Os nós do grafo dependem SÓ desta interface —
-// trocar OpenRouter por outro provedor (Anthropic direto, Bedrock, Ollama local)
-// significa criar um novo adapter em infrastructure/ai/, sem tocar em application/.
+// Port (interface) that the application layer defines and infrastructure
+// implements (Dependency Inversion Principle). The graph's nodes depend ONLY
+// on this interface — swapping OpenRouter for another provider (Anthropic
+// directly, Bedrock, local Ollama) means creating a new adapter in
+// infrastructure/ai/, without touching application/.
 export interface LLMPort {
   generateStructured<T>(
     systemPrompt: string,
