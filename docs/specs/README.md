@@ -38,6 +38,7 @@ No code for a sprint is written before its matching spec is at least
 | [02](./02-persistent-memory.md) | Persistent conversation memory | [Sprint 02](../sprints/sprint-02-persistent-memory.md) | ⚪ Implemented |
 | [03](./03-tool-calling.md) | Tool calling | [Sprint 03](../sprints/sprint-03-tool-calling.md) | ⚪ Implemented |
 | [04](./04-rag-catalog.md) | Catalog RAG | [Sprint 04](../sprints/sprint-04-rag-catalog.md) | ⚪ Implemented |
+| [05](./05-multi-agent.md) | Multi-agent | [Sprint 05](../sprints/sprint-05-multi-agent.md) | ⚪ Implemented |
 
 ## Template
 

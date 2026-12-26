@@ -72,8 +72,8 @@ src/
 ├── application/       # Use cases and PORTS (interfaces). Depends only on domain/.
 │   │                  # Defines WHAT the system does, never HOW (that's infra).
 │   ├── features/        one folder per feature, each with its own ports/ + use-cases/
-│   │   ├── chat/          ToolCallingPort, OrderLookupPort, ProductSearchPort,
-│   │   │                  the LangGraph graph (nodes, tools, prompts), SendChatMessageUseCase
+│   │   ├── chat/          ToolCallingPort, OrderLookupPort, ProductSearchPort, ReturnRequestPort,
+│   │   │                  the LangGraph supervisor + specialist subgraphs, SendChatMessageUseCase
 │   │   ├── products/      ProductRepositoryPort, ListProductsUseCase
 │   │   ├── customers/     CustomerRepositoryPort, ListCustomersUseCase
 │   │   └── orders/        OrderListingPort, ListOrdersUseCase
@@ -81,7 +81,7 @@ src/
 │
 ├── infrastructure/     # Concrete implementations of the ports. Depends on
 │   │                  # application/ and domain/, never the other way around.
-│   ├── ai/              OpenRouterLLMAdapter (implements ToolCallingPort and LLMPort)
+│   ├── ai/              OpenRouterLLMAdapter, OllamaLLMAdapter (fallback)
 │   └── persistence/     PrismaOrderRepository (implements OrderLookupPort AND
 │                         OrderListingPort — see Interface Segregation below), etc.
 │
@@ -100,12 +100,12 @@ without touching `domain/` or `application/features/chat/*`.
 
 ### SOLID in practice (not loose theory — where each letter shows up in the code)
 
-- **S — Single Responsibility**: each graph node (`agentNode`,
-  `toolsNode`) does one thing. The
+- **S — Single Responsibility**: each graph node (`supervisorNode`,
+  `agentNode`, `toolsNode`) does one thing. The
   `PrismaOrderRepository` only knows how to fetch/list orders; it doesn't
   generate messages or decide routing.
-- **O — Open/Closed**: adding a new capability means creating a
-  new tool and registering it in the graph — existing nodes don't change.
+- **O — Open/Closed**: adding a new domain means creating a
+  new specialist subgraph and registering it — existing ones don't change.
 - **L — Liskov Substitution**: any implementation of `OrderLookupPort`
   (Prisma, an in-memory mock for tests, a future external API) can replace
   another without breaking `get_order_status`.
@@ -190,7 +190,7 @@ this same catalog).
 | RF05 | The system keeps conversation context across multiple messages | ✅ Phase 2 |
 | RF06 | The system can decide to call tools to fetch data | ✅ Phase 3 |
 | RF07 | The customer can ask questions about the catalog | ✅ Phase 4 |
-| RF08 | The customer can request a return/refund | ⏳ Phase 5 |
+| RF08 | The customer can request a return/refund | ✅ Phase 5 (request only, a person decides) |
 | RF09 | Serious complaints or high-value refunds require human approval | ⏳ Phase 6 |
 | RF10 | Every generated reply goes through a safety/content check before being sent | ⏳ Phase 7 |
 
@@ -219,7 +219,7 @@ each one depends on the previous one making sense first.
   tool (e.g. fetching order status), instead of the graph deciding for it
 - [x] **Phase 4 — Catalog RAG**: product embeddings (pgvector) + similarity
   search, to answer catalog questions
-- [ ] **Phase 5 — Multi-agent**: each intent (orders, returns, catalog)
+- [x] **Phase 5 — Multi-agent**: each intent (orders, returns, catalog)
   becomes a specialized subgraph, orchestrated by a "supervisor" node
 - [ ] **Phase 6 — Human-in-the-loop**: LangGraph's `interrupt()` pauses the
   flow on serious complaints/high-value refunds, waiting for human approval
@@ -256,7 +256,8 @@ for the full lifecycle.
 
 ## How to run it
 
-Prerequisites: Node.js ≥ 24, Docker, an OpenRouter key.
+Prerequisites: Node.js ≥ 24, Docker, an OpenRouter key. Optional: [Ollama](https://ollama.com)
+with `ollama pull qwen3.5:4b`, used automatically when OpenRouter is out.
 
 ```bash
 # 1. Install dependencies (backend + frontend, via npm workspaces)

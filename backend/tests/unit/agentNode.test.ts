@@ -3,7 +3,7 @@ import { AIMessage, HumanMessage, ToolMessage, type BaseMessage } from '@langcha
 import { END } from '@langchain/langgraph';
 
 import { createAgentNode, MAX_TOOL_ROUNDS } from '../../src/application/features/chat/nodes/agentNode.ts';
-import { routeAfterAgent } from '../../src/application/features/chat/graph.ts';
+import { routeAfterAgent } from '../../src/application/features/chat/agents/createDomainAgent.ts';
 
 const toolRequest = new AIMessage({
   content: '',
@@ -15,7 +15,7 @@ function toolRounds(count: number): BaseMessage[] {
 }
 
 async function runAgent(history: BaseMessage[], invokeWithTools = vi.fn().mockResolvedValue(toolRequest)) {
-  const node = createAgentNode({ invokeWithTools }, []);
+  const node = createAgentNode({ invokeWithTools }, [], () => 'prompt');
   const result = await node({ messages: history });
   return result.messages![0] as AIMessage;
 }

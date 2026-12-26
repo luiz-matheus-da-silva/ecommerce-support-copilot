@@ -1,6 +1,6 @@
 # Sprint 05 — Multi-agent
 
-**Status:** 🔜 Planned
+**Status:** 🟡 E2E run pending
 
 ## Problem
 
@@ -11,12 +11,12 @@ specialized subgraph, testable on its own.
 
 ## Expected delivery
 
-- [ ] A "supervisor" node that decides which subgraph to call for each
+- [x] A "supervisor" node that decides which subgraph to call for each
       message
-- [ ] At least 2 specialized subgraphs (e.g. an orders subgraph, a returns
+- [x] At least 2 specialized subgraphs (e.g. an orders subgraph, a returns
       subgraph)
-- [ ] Each subgraph is testable in isolation, without depending on the others
-- [ ] E2E test covering at least two intents routed to different subgraphs
+- [x] Each subgraph is testable in isolation, without depending on the others
+- [ ] E2E test covering at least two intents routed to different subgraphs (written, not yet run against a real LLM)
 
 ## Depends on
 

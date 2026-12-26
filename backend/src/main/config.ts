@@ -18,6 +18,10 @@ const EnvSchema = z.object({
   // GET /api/v1/models?supported_parameters=tools on the same date — needed
   // for Sprint 03 (tool calling), see docs/specs/03-tool-calling.md.
   OPENROUTER_MODELS: z.string().default('z-ai/glm-5.3:free,google/gemma-4-31b-it:free'),
+  // Local fallback for when OpenRouter is out. An empty model turns it off.
+  OLLAMA_MODEL: z.string().default('qwen3.5:4b'),
+  OLLAMA_BASE_URL: z.string().default('http://127.0.0.1:11434'),
+  OLLAMA_NUM_CTX: z.coerce.number().int().positive().default(8192),
 });
 
 const env = EnvSchema.parse(process.env);
@@ -33,6 +37,12 @@ export const config = {
     provider: {
       sort: { by: 'throughput', partition: 'none' },
     },
+    temperature: 0.3,
+  },
+  ollama: {
+    model: env.OLLAMA_MODEL.trim(),
+    baseUrl: env.OLLAMA_BASE_URL,
+    numCtx: env.OLLAMA_NUM_CTX,
     temperature: 0.3,
   },
 };

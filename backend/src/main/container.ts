@@ -1,4 +1,3 @@
-import { config } from './config.ts';
 import { prisma } from '../infrastructure/persistence/prisma/client.ts';
 import { checkpointer } from '../infrastructure/persistence/langgraph/checkpointer.ts';
 import { PrismaOrderRepository } from '../infrastructure/persistence/prisma/PrismaOrderRepository.ts';
@@ -6,8 +5,9 @@ import { PgVectorProductSearch } from '../infrastructure/persistence/prisma/PgVe
 import { LocalEmbeddingAdapter } from '../infrastructure/ai/LocalEmbeddingAdapter.ts';
 import { PrismaProductRepository } from '../infrastructure/persistence/prisma/PrismaProductRepository.ts';
 import { PrismaCustomerRepository } from '../infrastructure/persistence/prisma/PrismaCustomerRepository.ts';
-import { OpenRouterLLMAdapter } from '../infrastructure/ai/OpenRouterLLMAdapter.ts';
-import { createChatGraph } from '../application/features/chat/factory.ts';
+import { createLLM } from './llm.ts';
+import { buildChatGraph } from '../application/features/chat/graph.ts';
+import { PrismaReturnRequestRepository } from '../infrastructure/persistence/prisma/PrismaReturnRequestRepository.ts';
 import { SendChatMessageUseCase } from '../application/features/chat/use-cases/SendChatMessageUseCase.ts';
 import { ListProductsUseCase } from '../application/features/products/use-cases/ListProductsUseCase.ts';
 import { ListCustomersUseCase } from '../application/features/customers/use-cases/ListCustomersUseCase.ts';
@@ -20,13 +20,16 @@ import { createServer } from '../presentation/http/server.ts';
 // because for this project's size an automatic container would be
 // over-engineering (see README, "Architecture Decisions" section).
 export function buildApp() {
-  const llm = new OpenRouterLLMAdapter(config.llm);
+  const llm = createLLM();
   const orderRepository = new PrismaOrderRepository(prisma);
   const productRepository = new PrismaProductRepository(prisma);
   const customerRepository = new PrismaCustomerRepository(prisma);
   const productSearch = new PgVectorProductSearch(prisma, new LocalEmbeddingAdapter());
 
-  const graph = createChatGraph(llm, orderRepository, productSearch, checkpointer);
+  const graph = buildChatGraph(
+    { llm, orders: orderRepository, products: productSearch, returns: new PrismaReturnRequestRepository(prisma) },
+    checkpointer,
+  );
 
   const app = createServer({
     sendChatMessage: new SendChatMessageUseCase(graph),

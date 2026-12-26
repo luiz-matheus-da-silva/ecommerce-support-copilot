@@ -39,6 +39,10 @@ export class OpenRouterLLMAdapter implements LLMPort, ToolCallingPort {
       apiKey: this.config.apiKey,
       modelName: this.config.models.at(0),
       temperature: this.config.temperature,
+      // The client's default (6 retries with backoff) would keep a customer
+      // waiting before the local fallback gets a chance.
+      maxRetries: 1,
+      timeout: 30_000,
       configuration: {
         baseURL: 'https://openrouter.ai/api/v1',
         defaultHeaders: {
@@ -58,7 +62,9 @@ export class OpenRouterLLMAdapter implements LLMPort, ToolCallingPort {
     messages: BaseMessage[],
     tools: StructuredToolInterface[],
   ): Promise<AIMessage> {
-    return this.toolClient.bindTools(tools).invoke([new SystemMessage(systemPrompt), ...messages]);
+    // With no tools there is nothing to require from the provider.
+    const model = tools.length ? this.toolClient.bindTools(tools) : this.llmClient;
+    return model.invoke([new SystemMessage(systemPrompt), ...messages]);
   }
 
   async generateStructured<T>(

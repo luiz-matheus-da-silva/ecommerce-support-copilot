@@ -53,6 +53,18 @@ model ProductEmbedding {
   @@map("product_embeddings")
 }
 
+// A customer's return request, waiting for a person's decision (Spec 05).
+model ReturnRequest {
+  id        String   @id @default(uuid())
+  orderId   String   @unique
+  reason    String
+  status    String   @default("pending")
+  createdAt DateTime @default(now())
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@map("return_requests")
+}
+
 model Order {
   id         String      @id @default(uuid())
   number     String      @unique
@@ -63,6 +75,7 @@ model Order {
   totalCents Int
   createdAt  DateTime    @default(now())
   updatedAt  DateTime    @updatedAt
+  returnRequest ReturnRequest?
 
   @@index([customerId])
   @@map("orders")

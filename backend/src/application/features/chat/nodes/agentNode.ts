@@ -1,9 +1,9 @@
 import { AIMessage, type BaseMessage } from '@langchain/core/messages';
 import type { StructuredToolInterface } from '@langchain/core/tools';
 
-import { getFallbackReply, getSystemPrompt } from '../prompts/v1/agent.ts';
+import { getFallbackReply } from '../prompts/v1/agent.ts';
 import type { ToolCallingPort } from '../ports/ToolCallingPort.ts';
-import type { ChatState } from '../graph.ts';
+import type { ChatState } from '../state.ts';
 
 // Upper bound of agent -> tools round trips for ONE customer message, so a
 // model that keeps asking for tools can't loop forever.
@@ -15,12 +15,16 @@ function toolRoundsSinceLastQuestion(messages: BaseMessage[]): number {
 }
 
 // The decision node: the LLM either asks for tools or writes the final reply.
-export function createAgentNode(llm: ToolCallingPort, tools: StructuredToolInterface[]) {
+export function createAgentNode(
+  llm: ToolCallingPort,
+  tools: StructuredToolInterface[],
+  getPrompt: (locale?: string) => string,
+) {
   return async (state: ChatState): Promise<Partial<ChatState>> => {
     console.log('🤖 Agent thinking...');
 
     try {
-      const response = await llm.invokeWithTools(getSystemPrompt(state.locale), state.messages, tools);
+      const response = await llm.invokeWithTools(getPrompt(state.locale), state.messages, tools);
 
       // Replace the whole message, never just stop the graph: a saved
       // tool_calls message with no tool result would break every later turn

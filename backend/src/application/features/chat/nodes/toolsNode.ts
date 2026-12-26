@@ -1,7 +1,7 @@
 import { AIMessage, ToolMessage } from '@langchain/core/messages';
 import type { StructuredToolInterface } from '@langchain/core/tools';
 
-import type { ChatState } from '../graph.ts';
+import type { ChatState } from '../state.ts';
 
 // Executes what the agent asked for. Every tool call gets exactly one
 // ToolMessage back, errors included — the model can then correct its

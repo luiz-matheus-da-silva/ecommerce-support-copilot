@@ -1,0 +1,28 @@
+import { describe, it, expect, vi } from 'vitest';
+import { AIMessage, HumanMessage } from '@langchain/core/messages';
+import { FallbackToolCallingAdapter } from '../../src/infrastructure/ai/FallbackToolCallingAdapter.ts';
+
+const messages = [new HumanMessage('hi')];
+const answering = (text: string) => ({ invokeWithTools: vi.fn().mockResolvedValue(new AIMessage(text)) });
+
+describe('FallbackToolCallingAdapter', () => {
+  it('does not touch the local model while the primary works', async () => {
+    const primary = answering('remote');
+    const secondary = answering('local');
+
+    const reply = await new FallbackToolCallingAdapter(primary, secondary).invokeWithTools('s', messages, []);
+
+    expect(reply.text).toBe('remote');
+    expect(secondary.invokeWithTools).not.toHaveBeenCalled();
+  });
+
+  it('sends the same request to the local model when the primary fails', async () => {
+    const primary = { invokeWithTools: vi.fn().mockRejectedValue(new Error('429 free-models-per-day')) };
+    const secondary = answering('local');
+
+    const reply = await new FallbackToolCallingAdapter(primary, secondary).invokeWithTools('s', messages, []);
+
+    expect(reply.text).toBe('local');
+    expect(secondary.invokeWithTools).toHaveBeenCalledWith('s', messages, []);
+  });
+});

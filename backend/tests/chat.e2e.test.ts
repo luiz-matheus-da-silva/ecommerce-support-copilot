@@ -14,12 +14,14 @@ import { checkpointer, setupCheckpointer } from '../src/infrastructure/persisten
 describe('Chat - tool calling and memory (E2E)', async () => {
   const app = buildApp();
   let existingOrderNumber = '';
+  let existingOrderStatus = '';
 
   before(async () => {
     await setupCheckpointer();
     const anyOrder = await prisma.order.findFirst();
     assert.ok(anyOrder, 'Run `npm run db:seed` before running the E2E tests');
     existingOrderNumber = anyOrder!.number;
+    existingOrderStatus = anyOrder!.status;
   });
 
   it('returns the status of an existing order', async () => {
@@ -70,8 +72,11 @@ describe('Chat - tool calling and memory (E2E)', async () => {
     assert.ok(body.reply.length > 0);
     // The reply should still be about the SAME order, not a generic
     // "give me your order number" (which is what happens when context was lost).
+    // Naming the order or its real status both prove it: models don't always
+    // repeat the number.
+    const reply = body.reply.toLowerCase();
     assert.ok(
-      body.reply.toLowerCase().includes(existingOrderNumber.toLowerCase()),
+      reply.includes(existingOrderNumber.toLowerCase()) || reply.includes(existingOrderStatus),
       `expected the follow-up reply to mention ${existingOrderNumber}, got: "${body.reply}"`,
     );
   });
@@ -131,6 +136,37 @@ describe('Chat - tool calling and memory (E2E)', async () => {
 
     assert.deepEqual([...new Set(await toolsUsed(sessionId))], ['search_products']);
     assert.match(JSON.parse(response.body).reply, /Teclado Mec[aâ]nico|mechanical keyboard/i);
+  });
+
+  // Spec 05 (multi-agent).
+  async function domainOf(sessionId: string): Promise<unknown> {
+    const saved = await checkpointer.getTuple({ configurable: { thread_id: sessionId } });
+    return saved?.checkpoint.channel_values.domain;
+  }
+
+  it('routes two questions of one session to different subgraphs', async () => {
+    const sessionId = randomUUID();
+
+    await ask(`What is the status of order ${existingOrderNumber}?`, sessionId);
+    assert.equal(await domainOf(sessionId), 'orders');
+
+    await ask('Do you sell mechanical keyboards?', sessionId);
+    assert.equal(await domainOf(sessionId), 'catalog');
+  });
+
+  it('records a return request for a delivered order', async () => {
+    const order = await prisma.order.findFirst({ where: { status: 'delivered', returnRequest: null } });
+    assert.ok(order, 'No delivered order without a return request: run `npm run db:seed`');
+    const sessionId = randomUUID();
+
+    try {
+      await ask(`I want to return order ${order.number}, it arrived broken.`, sessionId);
+
+      assert.equal(await domainOf(sessionId), 'returns');
+      assert.equal((await prisma.returnRequest.findUnique({ where: { orderId: order.id } }))?.status, 'pending');
+    } finally {
+      await prisma.returnRequest.deleteMany({ where: { orderId: order.id } });
+    }
   });
 
   it('calls a different tool per question in one conversation', async () => {
