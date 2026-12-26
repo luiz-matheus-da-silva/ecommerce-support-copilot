@@ -1,6 +1,6 @@
 import { AIMessage } from 'langchain';
 import { getSystemPrompt, getUserPromptTemplate, MessageSchema } from '../prompts/v1/messageGenerator.ts';
-import type { LLMPort } from '../../ports/LLMPort.ts';
+import type { LLMPort } from '../ports/LLMPort.ts';
 import type { ChatState } from '../graph.ts';
 
 // Output node: turns the technical result (success/error + order data) into

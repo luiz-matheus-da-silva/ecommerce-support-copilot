@@ -1,6 +1,6 @@
 import type { CustomerRepositoryPort } from '../ports/CustomerRepositoryPort.ts';
-import type { Page, PaginationParams } from '../ports/Page.ts';
-import type { Customer } from '../../domain/entities/Customer.ts';
+import type { Page, PaginationParams } from '../../../shared/Page.ts';
+import type { Customer } from '../../../../domain/entities/Customer.ts';
 
 const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 100;

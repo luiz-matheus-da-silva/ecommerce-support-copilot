@@ -1,7 +1,7 @@
 import { ChatOpenAI } from '@langchain/openai';
 import { z } from 'zod/v3';
 import { createAgent, HumanMessage, providerStrategy, SystemMessage } from 'langchain';
-import type { LLMPort, LLMResult } from '../../application/ports/LLMPort.ts';
+import type { LLMPort, LLMResult } from '../../application/features/chat/ports/LLMPort.ts';
 
 export type OpenRouterConfig = {
   apiKey: string;

@@ -1,6 +1,6 @@
 import type { PrismaClient } from '@prisma/client';
-import type { CustomerRepositoryPort } from '../../../application/ports/CustomerRepositoryPort.ts';
-import type { Page, PaginationParams } from '../../../application/ports/Page.ts';
+import type { CustomerRepositoryPort } from '../../../application/features/customers/ports/CustomerRepositoryPort.ts';
+import type { Page, PaginationParams } from '../../../application/shared/Page.ts';
 import type { Customer } from '../../../domain/entities/Customer.ts';
 
 export class PrismaCustomerRepository implements CustomerRepositoryPort {

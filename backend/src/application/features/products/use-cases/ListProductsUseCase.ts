@@ -1,6 +1,6 @@
 import type { ProductRepositoryPort } from '../ports/ProductRepositoryPort.ts';
-import type { Page, PaginationParams } from '../ports/Page.ts';
-import type { Product } from '../../domain/entities/Product.ts';
+import type { Page, PaginationParams } from '../../../shared/Page.ts';
+import type { Product } from '../../../../domain/entities/Product.ts';
 
 const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 100;

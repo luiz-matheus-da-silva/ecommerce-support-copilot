@@ -1,6 +1,7 @@
 import type { PrismaClient } from '@prisma/client';
-import type { OrderRepositoryPort } from '../../../application/ports/OrderRepositoryPort.ts';
-import type { Page, PaginationParams } from '../../../application/ports/Page.ts';
+import type { OrderLookupPort } from '../../../application/features/chat/ports/OrderLookupPort.ts';
+import type { OrderListingPort } from '../../../application/features/orders/ports/OrderListingPort.ts';
+import type { Page, PaginationParams } from '../../../application/shared/Page.ts';
 import type { Order } from '../../../domain/entities/Order.ts';
 import { isOrderStatus } from '../../../domain/value-objects/OrderStatus.ts';
 
@@ -33,11 +34,11 @@ function toDomainOrder(order: {
   };
 }
 
-// Concrete adapter for the OrderRepositoryPort. It is the ONLY class in the
-// project that knows Prisma is behind the order query — everything that
-// depends on OrderRepositoryPort (the orderStatusNode) has no idea it's
-// Postgres underneath.
-export class PrismaOrderRepository implements OrderRepositoryPort {
+// Concrete adapter implementing BOTH order-related ports: it is the ONLY
+// class in the project that knows Prisma is behind the order query —
+// everything that depends on OrderLookupPort (the orderStatusNode) or
+// OrderListingPort (ListOrdersUseCase) has no idea it's Postgres underneath.
+export class PrismaOrderRepository implements OrderLookupPort, OrderListingPort {
   private readonly prisma: PrismaClient;
 
   constructor(prisma: PrismaClient) {

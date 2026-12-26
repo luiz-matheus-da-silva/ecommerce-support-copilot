@@ -1,11 +1,11 @@
-import type { OrderRepositoryPort } from '../../ports/OrderRepositoryPort.ts';
+import type { OrderLookupPort } from '../ports/OrderLookupPort.ts';
 import type { ChatState } from '../graph.ts';
 
 // 100% deterministic node: no LLM call here. Deciding "does the order
 // exist?" is a business rule/real data query, not something we should trust
 // to the AI (it already did its part — understanding the question and
 // extracting the orderNumber).
-export function createOrderStatusNode(orderRepository: OrderRepositoryPort) {
+export function createOrderStatusNode(orderLookup: OrderLookupPort) {
   return async (state: ChatState): Promise<Partial<ChatState>> => {
     console.log('📦 Checking order status...');
 
@@ -17,7 +17,7 @@ export function createOrderStatusNode(orderRepository: OrderRepositoryPort) {
     }
 
     try {
-      const order = await orderRepository.findByNumber(state.orderNumber);
+      const order = await orderLookup.findByNumber(state.orderNumber);
 
       if (!order) {
         console.log(`⚠️  Order not found: ${state.orderNumber}`);
