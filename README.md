@@ -212,8 +212,9 @@ Baseline from the OWASP 2026 LLM and agentic lists, see
 returns decided by a person, input and rate limits, staff key, restricted CORS.
 
 **Not covered:** there is no customer login, and `GET /customers`, `/products`
-and `/orders` (data explorer) are unauthenticated and list every customer's
-email. Keep the API on `127.0.0.1` until that is solved.
+and `/orders` (data explorer) are unauthenticated. Emails are masked there and in
+chat replies, but names, phones and orders are visible: fine for a study project
+with fake data, not for real customers.
 
 Approving or rejecting a return (needs `STAFF_API_KEY` in `backend/.env`):
 

@@ -1,4 +1,5 @@
 import { HumanMessage } from 'langchain';
+import { maskEmailsInText } from '../../../../domain/value-objects/maskEmail.ts';
 
 type InvokeConfig = { configurable: { thread_id: string } };
 
@@ -47,6 +48,7 @@ export class SendChatMessageUseCase {
     }
 
     const lastMessage = result.messages.at(-1);
-    return { reply: lastMessage?.text ?? 'I was not able to generate a reply.' };
+    // Enforced on the way out: a prompt rule alone could be talked around.
+    return { reply: maskEmailsInText(lastMessage?.text ?? 'I was not able to generate a reply.') };
   }
 }

@@ -75,9 +75,9 @@ Unit and E2E tests pass, the E2E ones with the local Ollama model
 
 ## Open questions
 
-- `GET /customers` and `/orders` (data explorer) are still unauthenticated and
-  list every email. Until they are protected, the ownership check only holds
-  if those endpoints are unreachable by customers.
+- The data explorer endpoints are still unauthenticated. Since emails are
+  masked (there and in every chat reply) they no longer give away what unlocks
+  an order. Accepted for a study project with fake data.
 
 ## References
 
