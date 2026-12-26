@@ -1,9 +1,9 @@
 import Fastify from 'fastify';
 import cors from '@fastify/cors';
-import type { SendChatMessageUseCase } from '../../application/use-cases/SendChatMessageUseCase.ts';
-import type { ListProductsUseCase } from '../../application/use-cases/ListProductsUseCase.ts';
-import type { ListCustomersUseCase } from '../../application/use-cases/ListCustomersUseCase.ts';
-import type { ListOrdersUseCase } from '../../application/use-cases/ListOrdersUseCase.ts';
+import type { SendChatMessageUseCase } from '../../application/features/chat/use-cases/SendChatMessageUseCase.ts';
+import type { ListProductsUseCase } from '../../application/features/products/use-cases/ListProductsUseCase.ts';
+import type { ListCustomersUseCase } from '../../application/features/customers/use-cases/ListCustomersUseCase.ts';
+import type { ListOrdersUseCase } from '../../application/features/orders/use-cases/ListOrdersUseCase.ts';
 import { registerChatRoute } from './routes/chat.route.ts';
 import { registerHealthRoute } from './routes/health.route.ts';
 import { registerProductsRoute } from './routes/products.route.ts';
