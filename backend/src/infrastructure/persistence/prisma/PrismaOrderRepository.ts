@@ -1,11 +1,42 @@
 import type { PrismaClient } from '@prisma/client';
 import type { OrderRepositoryPort } from '../../../application/ports/OrderRepositoryPort.ts';
+import type { Page, PaginationParams } from '../../../application/ports/Page.ts';
 import type { Order } from '../../../domain/entities/Order.ts';
 import { isOrderStatus } from '../../../domain/value-objects/OrderStatus.ts';
 
-// Adapter concreto da porta OrderRepositoryPort. É A ÚNICA classe do projeto que
-// sabe que existe Prisma por trás da consulta de pedidos — tudo que depende de
-// OrderRepositoryPort (o nó orderStatusNode) nem imaniga que isso é Postgres.
+// Same Prisma -> domain mapping used by `findByNumber`, extracted here
+// because `listPaginated` needs it too (DRY within the adapter itself).
+function toDomainOrder(order: {
+  id: string;
+  number: string;
+  status: string;
+  customerId: string;
+  customer: { name: string };
+  totalCents: number;
+  createdAt: Date;
+  items: { productId: string; productName: string; quantity: number; unitPriceCents: number }[];
+}): Order {
+  return {
+    id: order.id,
+    number: order.number,
+    status: isOrderStatus(order.status) ? order.status : 'pending',
+    customerId: order.customerId,
+    customerName: order.customer.name,
+    totalCents: order.totalCents,
+    createdAt: order.createdAt,
+    items: order.items.map((item) => ({
+      productId: item.productId,
+      productName: item.productName,
+      quantity: item.quantity,
+      unitPriceCents: item.unitPriceCents,
+    })),
+  };
+}
+
+// Concrete adapter for the OrderRepositoryPort. It is the ONLY class in the
+// project that knows Prisma is behind the order query — everything that
+// depends on OrderRepositoryPort (the orderStatusNode) has no idea it's
+// Postgres underneath.
 export class PrismaOrderRepository implements OrderRepositoryPort {
   private readonly prisma: PrismaClient;
 
@@ -21,24 +52,23 @@ export class PrismaOrderRepository implements OrderRepositoryPort {
 
     if (!order) return null;
 
-    const status = isOrderStatus(order.status) ? order.status : 'pending';
+    return toDomainOrder(order);
+  }
 
-    // Mapeamento explícito: modelo do Prisma -> entidade de domínio.
-    // É um pouco repetitivo, mas é o preço de manter o domínio desacoplado do ORM.
+  async listPaginated({ cursor, limit }: PaginationParams): Promise<Page<Order>> {
+    const rows = await this.prisma.order.findMany({
+      take: limit + 1,
+      ...(cursor ? { skip: 1, cursor: { id: cursor } } : {}),
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      include: { customer: true, items: true },
+    });
+
+    const hasMore = rows.length > limit;
+    const items = hasMore ? rows.slice(0, limit) : rows;
+
     return {
-      id: order.id,
-      number: order.number,
-      status,
-      customerId: order.customerId,
-      customerName: order.customer.name,
-      totalCents: order.totalCents,
-      createdAt: order.createdAt,
-      items: order.items.map((item) => ({
-        productId: item.productId,
-        productName: item.productName,
-        quantity: item.quantity,
-        unitPriceCents: item.unitPriceCents,
-      })),
+      items: items.map(toDomainOrder),
+      nextCursor: hasMore ? items[items.length - 1]!.id : null,
     };
   }
 }

@@ -1,24 +1,35 @@
 import { config } from './config.ts';
 import { prisma } from '../infrastructure/persistence/prisma/client.ts';
 import { PrismaOrderRepository } from '../infrastructure/persistence/prisma/PrismaOrderRepository.ts';
+import { PrismaProductRepository } from '../infrastructure/persistence/prisma/PrismaProductRepository.ts';
+import { PrismaCustomerRepository } from '../infrastructure/persistence/prisma/PrismaCustomerRepository.ts';
 import { OpenRouterLLMAdapter } from '../infrastructure/ai/OpenRouterLLMAdapter.ts';
 import { createChatGraph } from '../application/chat/factory.ts';
 import { SendChatMessageUseCase } from '../application/use-cases/SendChatMessageUseCase.ts';
+import { ListProductsUseCase } from '../application/use-cases/ListProductsUseCase.ts';
+import { ListCustomersUseCase } from '../application/use-cases/ListCustomersUseCase.ts';
+import { ListOrdersUseCase } from '../application/use-cases/ListOrdersUseCase.ts';
 import { createServer } from '../presentation/http/server.ts';
 
-// Composition Root: o ÚNICO lugar do sistema que conhece TODAS as peças
-// concretas (Prisma, OpenRouter, Fastify) e as conecta. Toda a Dependency
-// Injection do projeto acontece aqui, manualmente — sem framework de DI,
-// porque para o tamanho deste projeto um container automático seria
-// over-engineering (ver README, seção "Decisões de Arquitetura").
+// Composition Root: the ONLY place in the system that knows ALL the concrete
+// pieces (Prisma, OpenRouter, Fastify) and wires them together. All of the
+// project's Dependency Injection happens here, manually — no DI framework,
+// because for this project's size an automatic container would be
+// over-engineering (see README, "Architecture Decisions" section).
 export function buildApp() {
   const llm = new OpenRouterLLMAdapter(config.llm);
   const orderRepository = new PrismaOrderRepository(prisma);
+  const productRepository = new PrismaProductRepository(prisma);
+  const customerRepository = new PrismaCustomerRepository(prisma);
 
   const graph = createChatGraph(llm, orderRepository);
-  const sendChatMessageUseCase = new SendChatMessageUseCase(graph);
 
-  const app = createServer(sendChatMessageUseCase);
+  const app = createServer({
+    sendChatMessage: new SendChatMessageUseCase(graph),
+    listProducts: new ListProductsUseCase(productRepository),
+    listCustomers: new ListCustomersUseCase(customerRepository),
+    listOrders: new ListOrdersUseCase(orderRepository),
+  });
 
   return app;
 }

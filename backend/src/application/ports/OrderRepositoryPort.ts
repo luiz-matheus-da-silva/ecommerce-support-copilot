@@ -1,8 +1,10 @@
 import type { Order } from '../../domain/entities/Order.ts';
+import type { Page, PaginationParams } from './Page.ts';
 
-// Interface Segregation Principle: esta porta só tem os métodos que o fluxo de
-// "consultar status de pedido" realmente precisa. Não existe um "RepositoryPort"
-// genérico e gigante com CRUD completo — cada caso de uso enxerga só o que usa.
+// Interface Segregation Principle: this port only has the methods the use
+// cases actually need (check status + paginated listing). There is no
+// giant, generic "RepositoryPort" with full CRUD.
 export interface OrderRepositoryPort {
   findByNumber(orderNumber: string): Promise<Order | null>;
+  listPaginated(params: PaginationParams): Promise<Page<Order>>;
 }
