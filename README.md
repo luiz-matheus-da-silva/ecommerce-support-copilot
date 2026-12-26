@@ -1,273 +1,290 @@
 # Ecommerce Support Copilot
 
-Copiloto de atendimento ao cliente para e-commerce: um chatbot que hoje consulta
-status de pedidos e, conforme o roadmap abaixo evolui, passa a lidar com
-devoluções, dúvidas de catálogo (RAG), reclamações com aprovação humana e
-guardrails de segurança.
+E-commerce customer support copilot: a chatbot that today checks order
+status and, as the roadmap below evolves, grows to handle returns, catalog
+questions (RAG), complaints with human approval, and safety guardrails.
 
-Este é um projeto de estudo (LangGraph, Clean Architecture, SOLID e prompt
-engineering), evolução direta de um projeto anterior de agendamento médico —
-aqui a arquitetura foi formalizada em camadas explícitas e o domínio trocado
-para e-commerce, num escopo deliberadamente mais complexo.
+This is a study project (LangGraph, Clean Architecture, SOLID and prompt
+engineering), a direct evolution of an earlier medical appointment project —
+here the architecture was formalized into explicit layers and the domain
+swapped to e-commerce, in a deliberately more complex scope.
 
-## Objetivo de aprendizado
+## Learning objective
 
-Ir além de "um nó de IA chama outro nó de IA" e praticar os conceitos que um
-sistema de IA generativa em produção realmente exige:
+Go beyond "one AI node calls another AI node" and practice the concepts a
+real production generative-AI system actually requires:
 
-1. Arquitetura em camadas (Clean Architecture) aplicada a um sistema com IA no meio
-2. SOLID como guia de onde cada responsabilidade mora
-3. Persistência real (Postgres) por trás de uma camada de IA
-4. O caminho até multi-agente, RAG, tool calling, memória e human-in-the-loop —
-   documentado e com a arquitetura já preparada para receber, mesmo antes de
-   implementar
+1. Layered architecture (Clean Architecture) applied to a system with AI in the middle
+2. SOLID as a guide for where each responsibility lives
+3. Real persistence (Postgres) behind an AI layer
+4. The path to multi-agent, RAG, tool calling, memory and human-in-the-loop —
+   documented and with the architecture already prepared to receive it, even
+   before it's implemented
 
-## Stack e por quê
+## Stack and why
 
 ### Backend
 
-| Tecnologia | Papel | Por que essa escolha |
+| Technology | Role | Why this choice |
 |---|---|---|
-| **TypeScript + Node.js 24** | Linguagem/runtime | Node 24 roda `.ts` nativamente (strip de tipos), sem build step em dev — mesmo padrão do projeto anterior |
-| **Fastify** | Framework HTTP | Mais rápido e com schema de validação nativo (JSON Schema) comparado ao Express; já era a escolha do projeto anterior |
-| **LangChain + LangGraph** | Orquestração de IA | LangGraph modela o fluxo de atendimento como máquina de estados (nós + arestas condicionais), essencial para o roadmap de multi-agente/human-in-the-loop |
-| **OpenRouter** | Acesso a modelos de LLM | Uma API só para vários modelos/provedores, com fallback automático |
-| **Zod** | Validação e saída estruturada | Garante que a resposta da LLM bate com um schema, evitando parsing manual de texto livre |
-| **Prisma** | ORM / migrations | Schema declarativo, migrations versionadas e seed integrados — bom equilíbrio entre produtividade e tipagem, sem exigir SQL manual para o escopo deste projeto |
-| **PostgreSQL (`pgvector/pgvector`)** | Banco de dados | Relacional por natureza do domínio (pedidos, clientes, itens) e já preparado com a extensão `vector`, usada na Fase 4 (RAG), sem precisar trocar de imagem depois |
-| **@faker-js/faker** | Geração de dados de teste | Popula o banco com uma base de dados grande e realista (ver seção "Banco de dados") |
-| **node:test** | Testes | Nativo do Node, sem dependência extra; testes E2E reais (sem mocks de LLM), igual ao projeto anterior |
+| **TypeScript + Node.js 24** | Language/runtime | Node 24 runs `.ts` natively (type stripping), no build step in dev — same pattern as the earlier project |
+| **Fastify** | HTTP framework | Faster and with native schema validation (JSON Schema) compared to Express; already the earlier project's choice |
+| **LangChain + LangGraph** | AI orchestration | LangGraph models the support flow as a state machine (nodes + conditional edges), essential for the multi-agent/human-in-the-loop roadmap |
+| **OpenRouter** | LLM access | A single API for several models/providers, with automatic fallback |
+| **Zod** | Validation and structured output | Guarantees the LLM's reply matches a schema, avoiding manual free-text parsing |
+| **Prisma** | ORM / migrations | Declarative schema, versioned migrations and an integrated seed — a good productivity/typing balance, with no need for manual SQL at this project's scope |
+| **PostgreSQL (`pgvector/pgvector`)** | Database | Relational by the domain's nature (orders, customers, items) and already set up with the `vector` extension, used from Phase 4 (RAG) onward, with no image swap needed later |
+| **@faker-js/faker** | Test data generation | Fills the database with a large, realistic dataset (see "Database" section) |
+| **node:test** | Tests | Native to Node, no extra dependency; real E2E tests (no LLM mocks), same as the earlier project |
 
 ### Frontend
 
-| Tecnologia | Papel | Por que essa escolha |
+| Technology | Role | Why this choice |
 |---|---|---|
-| **Vue 3 (Composition API) + Vite** | Framework de UI | Ver justificativa abaixo |
-| **Pinia** | Estado global | Substituto oficial do Vuex, API mínima, só para guardar a lista de mensagens |
-| **Tailwind CSS v4** | Estilo | Utilitário, zero CSS customizado para construir uma UI de chat simples |
+| **Vue 3 (Composition API) + Vite** | UI framework | See the justification below |
+| **Vue I18n** | Internationalization | The UI and the chatbot's replies both switch between pt-BR/en-US/es from one language switcher |
+| **Pinia** | Global state | The official Vuex replacement, minimal API, used for the message list and the data-explorer screen's state |
+| **Tailwind CSS v4** | Styling | Utility-first, zero custom CSS to build a simple chat UI |
 
-**Vue faz sentido aqui?** Sim, e por um motivo específico: o escopo do front
-é **uma única tela, um único widget de chat**. Vue 3 com `<script setup>` tem
-menos boilerplate que React para esse tamanho de app (sem JSX, sem `useState`
-espalhado, reatividade com `ref`/`computed` direta no template) e o Pinia
-cobre a única necessidade de estado compartilhado (histórico de mensagens) sem
-cerimônia. Não há necessidade de Vue Router (uma tela só) nem de um design
-system complexo — por isso a arquitetura do front abaixo é propositalmente
-enxuta. Se o escopo crescesse para múltiplas telas (login, histórico de
-pedidos, painel admin), a escolha continuaria valendo, só ganhando Vue Router.
+**Does Vue make sense here?** Yes, for a specific reason: the frontend's
+scope is **two small screens** — a chat widget and a read-only data-browsing
+screen — with no routing between full pages. Vue 3 with `<script setup>`
+has less boilerplate than React at this app size (no JSX, no `useState`
+scattered around, reactivity with `ref`/`computed` directly in the
+template), and Pinia covers the shared state (message history, the data
+explorer's pagination) with no ceremony. There's no need for Vue Router (no
+full-page navigation, just a local view toggle) nor a complex design system
+— which is why the frontend architecture below is deliberately lean. If the
+scope grew into multiple routed pages (login, order history, an admin
+panel), the choice would still hold, just gaining Vue Router.
 
-## Arquitetura do backend — Clean Architecture
+## Backend architecture — Clean Architecture
 
 ```
 src/
-├── domain/            # Entidades e regras de negócio puras. ZERO dependência
-│   │                  # de framework, banco ou IA. Não importa nada de fora
-│   │                  # desta pasta.
+├── domain/            # Pure entities and business rules. ZERO dependency
+│   │                  # on a framework, database or AI. Imports nothing
+│   │                  # from outside this folder.
 │   ├── entities/       Order, Customer, Product
 │   ├── value-objects/  Money, OrderStatus
-│   └── errors/         DomainError e subclasses
+│   └── errors/         DomainError and its subclasses
 │
-├── application/       # Casos de uso e PORTAS (interfaces). Depende só de domain/.
-│   │                  # Define O QUE o sistema faz, nunca COMO (isso é infra).
+├── application/       # Use cases and PORTS (interfaces). Depends only on domain/.
+│   │                  # Defines WHAT the system does, never HOW (that's infra).
 │   ├── ports/           LLMPort, OrderRepositoryPort, ConversationRepositoryPort
-│   ├── chat/            grafo LangGraph (nós, prompts) — a orquestração do atendimento
-│   └── use-cases/       SendChatMessageUseCase
+│   ├── chat/            the LangGraph graph (nodes, prompts) — the support orchestration
+│   └── use-cases/       SendChatMessageUseCase, ListProductsUseCase, etc.
 │
-├── infrastructure/     # Implementações concretas das portas. Depende de
-│   │                  # application/ e domain/, nunca o contrário.
-│   ├── ai/              OpenRouterLLMAdapter (implementa LLMPort)
-│   └── persistence/     PrismaOrderRepository (implementa OrderRepositoryPort)
+├── infrastructure/     # Concrete implementations of the ports. Depends on
+│   │                  # application/ and domain/, never the other way around.
+│   ├── ai/              OpenRouterLLMAdapter (implements LLMPort)
+│   └── persistence/     PrismaOrderRepository (implements OrderRepositoryPort), etc.
 │
-├── presentation/       # Adapters de entrada (HTTP). Traduz request/response
-│   └── http/            para chamadas ao caso de uso — nenhuma regra de negócio aqui.
+├── presentation/       # Entry adapters (HTTP). Translates request/response
+│   └── http/            into use-case calls — no business logic here.
 │
-└── main/               # Composition Root: o único lugar que conhece TODAS as
-                         # peças concretas e as conecta (Dependency Injection manual).
+└── main/               # Composition Root: the only place that knows ALL the
+                         # concrete pieces and wires them together (manual Dependency Injection).
 ```
 
-**Regra de dependência:** uma seta só pode apontar para dentro.
-`presentation → application → domain` e `infrastructure → application → domain`.
-`domain` não aponta para nada. Isso é o que permite, por exemplo, trocar
-Postgres por outro banco, ou OpenRouter por outro provedor de LLM, sem tocar
-em `domain/` nem em `application/chat/*`.
+**Dependency rule:** an arrow can only point inward.
+`presentation → application → domain` and `infrastructure → application → domain`.
+`domain` points to nothing. This is what lets you, for example, swap
+Postgres for another database, or OpenRouter for another LLM provider,
+without touching `domain/` or `application/chat/*`.
 
-### SOLID aplicado (não como teoria solta — onde cada letra aparece no código)
+### SOLID in practice (not loose theory — where each letter shows up in the code)
 
-- **S — Single Responsibility**: cada nó do grafo (`identifyIntentNode`,
-  `orderStatusNode`, `messageGeneratorNode`) faz uma única coisa. O
-  `PrismaOrderRepository` só sabe buscar pedido; não gera mensagem, não decide
-  rota.
-- **O — Open/Closed**: adicionar uma nova intenção (ex.: `return_refund` na
-  Fase 4) significa criar um novo nó e registrá-lo no grafo — os nós
-  existentes não mudam.
-- **L — Liskov Substitution**: qualquer implementação de `OrderRepositoryPort`
-  (Prisma, um mock em memória para teste, uma futura API externa) pode
-  substituir a outra sem quebrar `orderStatusNode`.
-- **I — Interface Segregation**: `OrderRepositoryPort` só tem o método que o
-  caso de uso atual precisa (`findByNumber`) — não existe um
-  `RepositoryPort` genérico de CRUD completo.
-- **D — Dependency Inversion**: `application/chat/graph.ts` depende de
-  `LLMPort`/`OrderRepositoryPort` (abstrações), nunca de
-  `OpenRouterLLMAdapter`/`PrismaOrderRepository` diretamente. Quem decide a
-  implementação concreta é `main/container.ts`.
+- **S — Single Responsibility**: each graph node (`identifyIntentNode`,
+  `orderStatusNode`, `messageGeneratorNode`) does one thing. The
+  `PrismaOrderRepository` only knows how to fetch an order; it doesn't
+  generate messages or decide routing.
+- **O — Open/Closed**: adding a new intent (e.g. `return_refund` in Phase 4)
+  means creating a new node and registering it in the graph — existing
+  nodes don't change.
+- **L — Liskov Substitution**: any implementation of `OrderRepositoryPort`
+  (Prisma, an in-memory mock for tests, a future external API) can replace
+  another without breaking `orderStatusNode`.
+- **I — Interface Segregation**: `OrderRepositoryPort` only has the methods
+  the current use cases actually need — there is no generic, full-CRUD
+  `RepositoryPort`.
+- **D — Dependency Inversion**: `application/chat/graph.ts` depends on
+  `LLMPort`/`OrderRepositoryPort` (abstractions), never directly on
+  `OpenRouterLLMAdapter`/`PrismaOrderRepository`. The concrete
+  implementation is decided by `main/container.ts`.
 
-## Arquitetura do frontend
+## Frontend architecture
 
 ```
 frontend/src/
-├── types/        Tipos compartilhados (ChatMessage, SendMessageResponse)
-├── services/      Camada de acesso à API — ChatApiPort (interface) +
-│                  HttpChatApiService (implementação via fetch). Trocar REST
-│                  por WebSocket/SSE no futuro = nova classe, zero mudança
-│                  nos componentes.
-├── stores/        Pinia — única fonte de verdade do estado da conversa
-├── composables/    useChat() — ponte entre componentes e store
-└── components/     ChatWindow, MessageBubble, MessageComposer, TypingIndicator
-                    (cada um com uma única responsabilidade visual)
+├── i18n/          Vue I18n setup + locale files (pt-BR, en-US, es) — the
+│                  single source of truth for every UI string and status label
+├── types/         Shared types (ChatMessage, Product, Order, Customer, etc.)
+├── services/      API access layer — ChatApiPort/DataApiPort (interfaces) +
+│                  Http*Service (fetch-based implementations). Swapping REST
+│                  for WebSocket/SSE later = a new class, zero change to components.
+├── stores/        Pinia — the single source of truth for chat and data-explorer state
+├── composables/    useChat()/useDataExplorer()/useAppLocale() — the bridge
+│                  between components and stores/i18n
+├── utils/          statusTone.ts — status → CSS tone + multilingual status-word detection
+└── components/     ChatWindow, MessageBubble, MessageComposer, TypingIndicator,
+                     DataExplorer (each with a single visual responsibility)
 ```
 
-Mesma lógica de inversão de dependência do backend, adaptada: componentes
-Vue nunca chamam `fetch` diretamente nem importam a store sem passar pelo
+Same dependency-inversion logic as the backend, adapted: Vue components
+never call `fetch` directly nor import a store without going through its
 composable.
 
-## Modelo de dados
+## Data model
 
 ```
 Customer 1───N Order 1───N OrderItem N───1 Product
-Customer 1───N Conversation 1───N Message        (reservado para a Fase 2)
+Customer 1───N Conversation 1───N Message        (reserved for Phase 2)
 ```
 
-- **Customer**: id, name, email (único), phone
-- **Product**: id, sku (único), name, description, category, priceCents, stock
-- **Order**: id, number (único, ex. `ORD-000123`), status, customerId, totalCents
-- **OrderItem**: id, orderId, productId, productName (congelado no momento da compra), quantity, unitPriceCents
-- **Conversation** / **Message**: tabelas já existentes no schema, mas sem uso
-  até a Fase 2 (memória persistente) — ver `prisma/schema.prisma`
+- **Customer**: id, name, email (unique), phone
+- **Product**: id, sku (unique), name, description, category, priceCents, stock
+- **Order**: id, number (unique, e.g. `ORD-000123`), status, customerId, totalCents
+- **OrderItem**: id, orderId, productId, productName (frozen at purchase time), quantity, unitPriceCents
+- **Conversation** / **Message**: tables already exist in the schema, but
+  unused until Phase 2 (persistent memory) — see `prisma/schema.prisma`
 
-Valores monetários são sempre armazenados em **centavos (inteiro)**, nunca em
-float, para evitar erros de arredondamento.
+Monetary values are always stored in **integer cents**, never as a float, to
+avoid rounding errors.
 
-## Banco de dados e massa de testes
+## Database and test data
 
-O banco sobe via Docker (`pgvector/pgvector:pg16` — Postgres com a extensão
-`vector` já instalada, usada a partir da Fase 4).
+The database runs via Docker (`pgvector/pgvector:pg16` — Postgres with the
+`vector` extension already installed, used starting at Phase 4).
 
-O script `backend/prisma/seed.ts` gera uma base realista em português do
-Brasil (via `@faker-js/faker`, locale `pt_BR`):
+The `backend/prisma/seed.ts` script generates a realistic base (via
+`@faker-js/faker`):
 
-- ~250 produtos em 10 categorias
-- ~300 clientes
-- ~4.000 pedidos
-- ~10.000 itens de pedido
+- ~250 products across 10 categories
+- ~300 customers
+- ~3,000+ orders
+- ~9,000+ order items
 
-Isso dá volume suficiente para testar consultas reais, não só "3 registros
-fixos" — e serve de base para as próximas fases (ex.: embeddings de produtos
-na Fase 4 usam esse mesmo catálogo).
+That's enough volume to test real queries, not just "3 fixed records" — and
+it's the base for later phases too (e.g. product embeddings in Phase 4 use
+this same catalog).
 
-## Requisitos funcionais
+## Functional requirements
 
-| # | Requisito | Status |
+| # | Requirement | Status |
 |---|---|---|
-| RF01 | O cliente pode enviar uma mensagem em linguagem natural via chat | ✅ Fase 1 |
-| RF02 | O sistema identifica se a intenção é consultar status de pedido ou outra coisa | ✅ Fase 1 |
-| RF03 | O sistema consulta o status real de um pedido pelo número | ✅ Fase 1 |
-| RF04 | O sistema responde em linguagem natural, em português | ✅ Fase 1 |
-| RF05 | O sistema mantém o contexto da conversa entre várias mensagens | ⏳ Fase 2 |
-| RF06 | O sistema pode decidir chamar ferramentas (tools) para buscar dados | ⏳ Fase 3 |
-| RF07 | O cliente pode tirar dúvidas sobre produtos do catálogo | ⏳ Fase 4 |
-| RF08 | O cliente pode solicitar devolução/reembolso | ⏳ Fase 5 |
-| RF09 | Reclamações graves ou reembolsos de alto valor exigem aprovação humana | ⏳ Fase 6 |
-| RF10 | Toda resposta gerada passa por uma validação de segurança/conteúdo antes de ser enviada | ⏳ Fase 7 |
+| RF01 | The customer can send a natural-language message via chat | ✅ Phase 1 |
+| RF02 | The system identifies whether the intent is an order-status lookup or something else | ✅ Phase 1 |
+| RF03 | The system checks a real order's status by its number | ✅ Phase 1 |
+| RF04 | The system replies in natural language, in the language selected via the switcher (pt-BR / en-US / es) | ✅ Phase 1 |
+| RF05 | The system keeps conversation context across multiple messages | ⏳ Phase 2 |
+| RF06 | The system can decide to call tools to fetch data | ⏳ Phase 3 |
+| RF07 | The customer can ask questions about the catalog | ⏳ Phase 4 |
+| RF08 | The customer can request a return/refund | ⏳ Phase 5 |
+| RF09 | Serious complaints or high-value refunds require human approval | ⏳ Phase 6 |
+| RF10 | Every generated reply goes through a safety/content check before being sent | ⏳ Phase 7 |
 
-## Requisitos não funcionais
+## Non-functional requirements
 
-| # | Requisito |
+| # | Requirement |
 |---|---|
-| RNF01 | Arquitetura em camadas (Clean Architecture), com regra de dependência unidirecional |
-| RNF02 | Nenhuma lógica de negócio decidida exclusivamente pela LLM — toda ação que persiste dado passa por validação de código (Zod) antes de executar |
-| RNF03 | Qualquer provedor de LLM ou banco de dados deve ser substituível sem alterar `domain/` ou `application/chat/*` (ver portas) |
-| RNF04 | Testes E2E reais (sem mocks de LLM), para validar prompt + schema + grafo juntos |
-| RNF05 | Front-end consome apenas a API HTTP do backend — nenhuma chamada direta a LLM ou banco pelo front |
+| RNF01 | Layered architecture (Clean Architecture), with a one-way dependency rule |
+| RNF02 | No business logic decided solely by the LLM — any action that persists data goes through code-level validation (Zod) before running |
+| RNF03 | Any LLM provider or database must be swappable without changing `domain/` or `application/chat/*` (see the ports) |
+| RNF04 | Real E2E tests (no LLM mocks), to validate prompt + schema + graph together |
+| RNF05 | The frontend only consumes the backend's HTTP API — no direct LLM or database call from the frontend |
 
-## Roadmap — "o caminho" dos próximos conceitos
+## Roadmap — "the path" to the next concepts
 
-Cada fase introduz **um conceito novo de cada vez**, nessa ordem porque cada
-um depende do anterior fazer sentido primeiro.
+Each phase introduces **one new concept at a time**, in this order because
+each one depends on the previous one making sense first.
 
-- [x] **Fase 1 — Fundação**: Clean Architecture, roteamento por intenção,
-  consulta real a Postgres, chat sem memória (igual ao projeto de agendamento
-  médico original)
-- [ ] **Fase 2 — Memória persistente**: checkpointer do LangGraph +
-  `thread_id`, para o chat lembrar mensagens anteriores da mesma conversa
-  (`ConversationRepositoryPort` já existe, aguardando implementação)
-- [ ] **Fase 3 — Tool calling**: a LLM passa a decidir *quando* chamar uma
-  ferramenta (ex.: buscar status de pedido), em vez do grafo decidir por ela
-- [ ] **Fase 4 — RAG de catálogo**: embeddings dos produtos (pgvector) +
-  busca por similaridade, para responder perguntas sobre o catálogo
-- [ ] **Fase 5 — Multi-agente**: cada intenção (pedidos, devoluções,
-  catálogo) vira um subgrafo especializado, orquestrado por um nó
-  "supervisor"
-- [ ] **Fase 6 — Human-in-the-loop**: `interrupt()` do LangGraph pausa o
-  fluxo em reclamações graves/reembolsos de alto valor, esperando aprovação
-  humana
-- [ ] **Fase 7 — Guardrails de saída**: nó final que valida a resposta da
-  LLM antes de enviar (vazamento de dado sensível, tom, promessas indevidas)
+- [x] **Phase 1 — Foundation**: Clean Architecture, intent routing, real
+  Postgres query, memoryless chat (same as the original medical appointment
+  project)
+- [ ] **Phase 2 — Persistent memory**: LangGraph checkpointer + `thread_id`,
+  so the chat remembers earlier messages from the same conversation
+  (`ConversationRepositoryPort` already exists, awaiting implementation —
+  see `docs/specs/02-persistent-memory.md`)
+- [ ] **Phase 3 — Tool calling**: the LLM starts deciding *when* to call a
+  tool (e.g. fetching order status), instead of the graph deciding for it
+- [ ] **Phase 4 — Catalog RAG**: product embeddings (pgvector) + similarity
+  search, to answer catalog questions
+- [ ] **Phase 5 — Multi-agent**: each intent (orders, returns, catalog)
+  becomes a specialized subgraph, orchestrated by a "supervisor" node
+- [ ] **Phase 6 — Human-in-the-loop**: LangGraph's `interrupt()` pauses the
+  flow on serious complaints/high-value refunds, waiting for human approval
+- [ ] **Phase 7 — Output guardrails**: a final node that validates the LLM's
+  reply before sending it (sensitive data leaks, tone, improper promises)
 
-## Decisões de arquitetura (e o que foi descartado de propósito)
+## Methodology — spec-driven development
 
-- **Sem framework de DI (InversifyJS, tsyringe)**: a injeção de dependência é
-  manual, em `main/container.ts`. Para o tamanho atual do projeto, um
-  container automático seria complexidade sem benefício real — reavaliar se
-  o número de dependências crescer muito nas próximas fases.
-- **Sem enum do TypeScript e sem "parameter properties"**: `enum` e
-  `constructor(private readonly x: T)` são açúcar sintático que gera código
-  JS na compilação — o Node só faz *strip* de tipos (sem transformação), por
-  isso usamos union types (`OrderStatus`) e atribuição explícita no
-  construtor (`this.x = x`) em vez desses recursos.
-- **Prisma em vez de SQL puro ou Drizzle**: migrations e seed integrados
-  reduzem fricção para o objetivo de aprendizado ser IA/arquitetura, não
-  gerenciamento de schema.
+This project uses **spec-driven development**: every sprint with an open
+technical decision gets a spec written and approved BEFORE the code.
 
-## Como rodar
+| Folder | Question it answers |
+|---|---|
+| [`docs/sprints/`](./docs/sprints/) | **What** — each sprint's business problem and expected delivery, with no due date |
+| [`docs/specs/`](./docs/specs/) | **How** — the technical decision, API contract, test plan, before coding |
 
-Pré-requisitos: Node.js ≥ 24, Docker, uma chave da OpenRouter.
+A spec only becomes code once it's `Approved`. See `docs/specs/README.md`
+for the full lifecycle.
+
+## Architecture decisions (and what was deliberately left out)
+
+- **No DI framework (InversifyJS, tsyringe)**: dependency injection is
+  manual, in `main/container.ts`. At this project's current size, an
+  automatic container would be complexity with no real benefit — revisit if
+  the number of dependencies grows a lot in later phases.
+- **No TypeScript `enum` and no "parameter properties"**: `enum` and
+  `constructor(private readonly x: T)` are syntax sugar that generates JS
+  code at compile time — Node only *strips* types (no transformation), so we
+  use union types (`OrderStatus`) and explicit assignment in the constructor
+  (`this.x = x`) instead of those features.
+- **Prisma instead of plain SQL or Drizzle**: integrated migrations and seed
+  reduce friction, since the learning goal is AI/architecture, not schema
+  management.
+
+## How to run it
+
+Prerequisites: Node.js ≥ 24, Docker, an OpenRouter key.
 
 ```bash
-# 1. Instalar dependências (backend + frontend, via npm workspaces)
+# 1. Install dependencies (backend + frontend, via npm workspaces)
 npm install
 
-# 2. Subir o Postgres
+# 2. Start Postgres
 npm run db:up
 
-# 3. Configurar variáveis de ambiente
+# 3. Set environment variables
 cp backend/.env.example backend/.env
-# edite backend/.env e coloque sua OPENROUTER_API_KEY
+# edit backend/.env and set your OPENROUTER_API_KEY
 
-# 4. Rodar as migrations e popular o banco
+# 4. Run migrations and seed the database
 npm run db:migrate
 npm run db:seed
 
-# 5. Subir o backend
+# 5. Start the backend
 npm run dev:backend
 
-# 6. Em outro terminal, subir o frontend
+# 6. In another terminal, start the frontend
 npm run dev:frontend
 ```
 
-Acesse `http://localhost:5173` para o chat e `http://localhost:8080` (Adminer)
-para inspecionar o banco.
+Open `http://localhost:5173` for the chat and `http://localhost:8080`
+(Adminer) to inspect the database.
 
-## Scripts disponíveis (raiz)
+## Available scripts (root)
 
-| Script | O que faz |
+| Script | What it does |
 |---|---|
-| `npm run db:up` / `db:down` | Sobe/derruba o Postgres via Docker |
-| `npm run db:migrate` | Aplica as migrations do Prisma |
-| `npm run db:seed` | Popula o banco com milhares de registros de teste |
-| `npm run dev:backend` | Sobe a API Fastify em modo watch |
-| `npm run dev:frontend` | Sobe o front Vite em modo dev |
-| `npm run test:backend` | Roda os testes E2E do backend |
+| `npm run db:up` / `db:down` | Starts/stops Postgres via Docker |
+| `npm run db:migrate` | Applies Prisma migrations |
+| `npm run db:seed` | Fills the database with thousands of test records |
+| `npm run dev:backend` | Starts the Fastify API in watch mode |
+| `npm run dev:frontend` | Starts the Vite frontend in dev mode |
+| `npm run test:backend` | Runs the backend's E2E tests |
 
-## Licença
+## License
 
 MIT

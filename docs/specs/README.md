@@ -1,0 +1,43 @@
+# Specs — spec-driven development
+
+This project follows **spec-driven development**: the technical decision
+(the **design**) is written and reviewed BEFORE the code, not after. Code
+only starts once the spec is `Approved`.
+
+## Why, and how this fits with `docs/sprints/`
+
+The two documents answer different questions:
+
+| Folder | Question it answers | How often it changes |
+|---|---|---|
+| [`docs/sprints/`](../sprints/) | **What**: which business problem, what is the expected delivery (acceptance criteria) | Rarely — it's the "contract" with the roadmap |
+| `docs/specs/` (here) | **How**: which technical decision, which files change, what's the API/data contract, what's the test plan | Can change more — this is where the technical question gets resolved in writing before coding |
+
+A sprint might not need a spec (a trivial change, no open decision). A spec
+always points to a sprint — it never exists "loose".
+
+## A spec's lifecycle
+
+```text
+Draft → Reviewed → Approved → Implemented
+```
+
+- **Draft**: first version, may have unanswered open questions.
+- **Reviewed**: Luiz read it and commented/asked for changes.
+- **Approved**: decision locked — implementation can start.
+- **Implemented**: the code already reflects the spec (if it drifts, the
+  spec gets updated before moving on — it never stays stale, "lying").
+
+No code for a sprint is written before its matching spec is at least
+`Approved`.
+
+## Specs
+
+| # | Spec | Sprint | Status |
+|---|---|---|---|
+| [02](./02-persistent-memory.md) | Persistent conversation memory | [Sprint 02](../sprints/sprint-02-persistent-memory.md) | 🟡 Draft |
+
+## Template
+
+Every new spec starts from [`TEMPLATE.md`](./TEMPLATE.md) — don't write one
+from scratch with a different structure, so all specs stay easy to compare.
