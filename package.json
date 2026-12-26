@@ -2,7 +2,7 @@
   "name": "ecommerce-support-copilot",
   "version": "1.0.0",
   "private": true,
-  "description": "Copiloto de atendimento ao cliente de e-commerce — projeto de estudo de LangGraph, Clean Architecture e prompt engineering",
+  "description": "E-commerce customer support copilot — a LangGraph, Clean Architecture and prompt engineering study project",
   "workspaces": [
     "backend",
     "frontend"
@@ -14,6 +14,8 @@
     "db:seed": "npm run db:seed --workspace backend",
     "dev:backend": "npm run dev --workspace backend",
     "dev:frontend": "npm run dev --workspace frontend",
-    "test:backend": "npm run test --workspace backend"
+    "test:backend": "npm run test --workspace backend",
+    "test:unit": "npm run test:unit --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present"
   }
 }
