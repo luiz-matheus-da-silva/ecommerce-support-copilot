@@ -1,14 +1,15 @@
 import { HumanMessage } from 'langchain';
 
 type CompiledChatGraph = {
-  invoke: (input: { messages: HumanMessage[] }) => Promise<{ messages: { text: string }[] }>;
+  invoke: (input: { messages: HumanMessage[]; locale?: string }) => Promise<{ messages: { text: string }[] }>;
 };
 
-// Caso de uso: a "porta de entrada" da aplicação para esta funcionalidade.
-// A camada de apresentação (Fastify) não conhece LangGraph, mensagens do LangChain
-// nem nada disso — só chama `execute(question)` e recebe uma string de volta.
-// Isso é o que permite, no futuro, trocar a rota HTTP por um worker de fila, um
-// comando de CLI, ou um teste automatizado, sem duplicar a lógica de orquestração.
+// Use case: the application's "entry port" for this feature. The
+// presentation layer (Fastify) knows nothing about LangGraph, LangChain
+// messages, or any of that — it just calls `execute(question)` and gets a
+// string back. This is what lets us swap the HTTP route for a queue worker,
+// a CLI command, or an automated test later, without duplicating the
+// orchestration logic.
 export class SendChatMessageUseCase {
   private readonly graph: CompiledChatGraph;
 
@@ -16,12 +17,13 @@ export class SendChatMessageUseCase {
     this.graph = graph;
   }
 
-  async execute(question: string): Promise<{ reply: string }> {
+  async execute(question: string, locale?: string): Promise<{ reply: string }> {
     const result = await this.graph.invoke({
       messages: [new HumanMessage(question)],
+      locale,
     });
 
     const lastMessage = result.messages.at(-1);
-    return { reply: lastMessage?.text ?? 'Não consegui gerar uma resposta.' };
+    return { reply: lastMessage?.text ?? 'I was not able to generate a reply.' };
   }
 }

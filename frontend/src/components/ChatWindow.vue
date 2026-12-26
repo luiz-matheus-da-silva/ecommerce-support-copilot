@@ -1,14 +1,16 @@
 <script setup lang="ts">
-import { nextTick, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useChat } from '../composables/useChat.ts';
 import MessageBubble from './MessageBubble.vue';
 import MessageComposer from './MessageComposer.vue';
 import TypingIndicator from './TypingIndicator.vue';
 
+const { t } = useI18n();
 const { messages, isLoading, errorMessage, send } = useChat();
 const scrollArea = ref<HTMLDivElement | null>(null);
 
-const suggestions = ['Qual o status do pedido ORD-000128?', 'Meu pedido ainda não chegou'];
+const suggestions = computed(() => [t('chat.suggestion1'), t('chat.suggestion2')]);
 
 watch([messages, isLoading], async () => {
   await nextTick();
@@ -18,7 +20,7 @@ watch([messages, isLoading], async () => {
 
 <template>
   <div
-    class="mx-auto flex h-screen w-full max-w-md flex-col overflow-hidden bg-surface sm:my-8 sm:h-[640px] sm:rounded-[20px] sm:shadow-[0_0_0_1px_var(--color-border),0_8px_24px_-8px_rgba(33,29,24,0.18)]"
+    class="mx-auto flex w-full max-w-md flex-1 flex-col overflow-hidden bg-surface sm:my-8 sm:h-[640px] sm:flex-none sm:rounded-[20px] sm:shadow-[0_0_0_1px_var(--color-border),0_8px_24px_-8px_rgba(33,29,24,0.18)]"
   >
     <header class="flex items-center gap-3 bg-accent px-5 py-4 text-accent-ink">
       <div class="flex h-8 w-8 items-center justify-center rounded-full bg-white/15" aria-hidden="true">
@@ -28,10 +30,10 @@ watch([messages, isLoading], async () => {
         </svg>
       </div>
       <div>
-        <h1 class="text-[15px] font-semibold leading-tight">Suporte de Pedidos</h1>
+        <h1 class="text-[15px] font-semibold leading-tight">{{ t('chat.title') }}</h1>
         <p class="flex items-center gap-1.5 text-xs text-accent-ink/70">
           <span class="h-1.5 w-1.5 rounded-full bg-emerald-300" aria-hidden="true" />
-          Disponível agora
+          {{ t('chat.subtitle') }}
         </p>
       </div>
     </header>
@@ -45,8 +47,8 @@ watch([messages, isLoading], async () => {
           </svg>
         </div>
         <div class="space-y-1">
-          <p class="text-sm font-medium text-ink">Acompanhe seu pedido</p>
-          <p class="text-sm text-ink-muted">Me diga o número do pedido (ex.: ORD-000128) para consultar o status.</p>
+          <p class="text-sm font-medium text-ink">{{ t('chat.emptyTitle') }}</p>
+          <p class="text-sm text-ink-muted">{{ t('chat.emptyHint') }}</p>
         </div>
         <div class="flex flex-col gap-2 pt-1">
           <button

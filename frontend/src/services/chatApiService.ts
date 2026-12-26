@@ -1,23 +1,25 @@
 import type { SendMessageResponse } from '../types/chat.ts';
+import { i18n } from '../i18n/index.ts';
 
-// Interface (porta) + implementação concreta, mesmo princípio DIP do backend:
-// a store/composable depende de ChatApiPort, não de "fetch" espalhado pelo código.
-// Trocar por WebSocket/SSE no futuro = criar outra classe que implementa esta
-// interface, sem mexer em quem a consome.
+// Interface (port) + concrete implementation, same DIP principle as the
+// backend: the store/composable depends on ChatApiPort, not on `fetch`
+// scattered across the code. Swapping for WebSocket/SSE later just means
+// creating another class that implements this interface, without touching
+// whoever consumes it.
 export interface ChatApiPort {
-  sendMessage(question: string): Promise<SendMessageResponse>;
+  sendMessage(question: string, locale: string): Promise<SendMessageResponse>;
 }
 
 export class HttpChatApiService implements ChatApiPort {
-  async sendMessage(question: string): Promise<SendMessageResponse> {
+  async sendMessage(question: string, locale: string): Promise<SendMessageResponse> {
     const response = await fetch('/api/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ question }),
+      body: JSON.stringify({ question, locale }),
     });
 
     if (!response.ok) {
-      throw new Error('Não foi possível enviar a mensagem. Tente novamente.');
+      throw new Error(i18n.global.t('errors.sendMessage'));
     }
 
     return response.json();

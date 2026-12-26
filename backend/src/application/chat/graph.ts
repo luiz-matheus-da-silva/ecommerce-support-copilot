@@ -14,15 +14,20 @@ import { createIdentifyIntentNode } from './nodes/identifyIntentNode.ts';
 import { createOrderStatusNode } from './nodes/orderStatusNode.ts';
 import { createMessageGeneratorNode } from './nodes/messageGeneratorNode.ts';
 
-// Estado que flui entre os nós. Comparado ao projeto de agendamento médico, a
-// estrutura é idêntica no espírito — só os campos de domínio mudaram
-// (orderNumber/orderData em vez de professionalId/appointmentData).
+// State that flows between nodes. Compared to the original medical
+// appointment project, the structure is identical in spirit — only the
+// domain fields changed (orderNumber/orderData instead of
+// professionalId/appointmentData).
 const ChatStateAnnotation = z.object({
   messages: withLangGraph(z.custom<BaseMessage[]>(), MessagesZodMeta),
 
   intent: z.enum(['order_status', 'unknown']).optional(),
   orderNumber: z.string().optional(),
   customerEmail: z.string().optional(),
+  // Which language the reply should be written in ('pt-BR' | 'en-US' |
+  // 'es'), set from the frontend's language switcher. Only the
+  // messageGeneratorNode reads this — everything else is language-agnostic.
+  locale: z.string().optional(),
 
   actionSuccess: z.boolean().optional(),
   actionError: z.string().optional(),
@@ -33,10 +38,11 @@ const ChatStateAnnotation = z.object({
 
 export type ChatState = z.infer<typeof ChatStateAnnotation>;
 
-// Esta função só recebe PORTAS (interfaces), nunca classes concretas do Prisma ou
-// do OpenRouter. Quem decide a implementação concreta é o composition root
-// (main/container.ts) — é essa inversão que faz o grafo (regra de orquestração,
-// camada de aplicação) não depender de infraestrutura, e sim o contrário.
+// This function only receives PORTS (interfaces), never concrete Prisma or
+// OpenRouter classes. The composition root (main/container.ts) decides the
+// concrete implementation — this inversion is what keeps the graph
+// (orchestration rule, application layer) independent of infrastructure,
+// rather than the other way around.
 export function buildChatGraph(llm: LLMPort, orderRepository: OrderRepositoryPort) {
   const workflow = new StateGraph({
     stateSchema: ChatStateAnnotation,

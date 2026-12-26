@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 
+const { t } = useI18n();
 const props = defineProps<{ disabled: boolean }>();
 const emit = defineEmits<{ send: [text: string] }>();
 
@@ -19,14 +21,14 @@ function submit() {
     <input
       v-model="text"
       type="text"
-      placeholder="Número do pedido ou dúvida..."
-      aria-label="Mensagem"
+      :placeholder="t('chat.placeholder')"
+      :aria-label="t('chat.ariaMessage')"
       class="h-11 flex-1 rounded-xl bg-surface-sunken px-4 text-sm text-ink placeholder:text-ink-muted outline-none transition-shadow focus:ring-2 focus:ring-accent/40"
       :disabled="disabled"
     />
     <button
       type="submit"
-      aria-label="Enviar mensagem"
+      :aria-label="t('chat.ariaSend')"
       class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-ink transition-all duration-150 ease-out hover:brightness-110 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:brightness-100"
       :disabled="disabled || !text.trim()"
     >

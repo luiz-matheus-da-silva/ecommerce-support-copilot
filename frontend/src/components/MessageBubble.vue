@@ -1,42 +1,22 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import type { ChatMessage } from '../types/chat.ts';
+import type { OrderStatus } from '../types/data.ts';
+import { STATUS_TONE_CLASSES as TONE_CLASSES, detectStatusTone } from '../utils/statusTone.ts';
 
 const props = defineProps<{ message: ChatMessage }>();
-
-type Tone = 'pending' | 'paid' | 'shipped' | 'delivered' | 'cancelled' | 'refunded';
-
-const STATUS_WORDS: Record<string, { label: string; tone: Tone }> = {
-  pendente: { label: 'Pendente', tone: 'pending' },
-  pago: { label: 'Pago', tone: 'paid' },
-  paga: { label: 'Pago', tone: 'paid' },
-  enviado: { label: 'Enviado', tone: 'shipped' },
-  enviada: { label: 'Enviado', tone: 'shipped' },
-  entregue: { label: 'Entregue', tone: 'delivered' },
-  cancelado: { label: 'Cancelado', tone: 'cancelled' },
-  cancelada: { label: 'Cancelado', tone: 'cancelled' },
-  reembolsado: { label: 'Reembolsado', tone: 'refunded' },
-  reembolsada: { label: 'Reembolsado', tone: 'refunded' },
-};
-
-const TONE_CLASSES: Record<Tone, string> = {
-  pending: 'bg-status-pending-bg text-status-pending',
-  paid: 'bg-status-paid-bg text-status-paid',
-  shipped: 'bg-status-shipped-bg text-status-shipped',
-  delivered: 'bg-status-delivered-bg text-status-delivered',
-  cancelled: 'bg-status-cancelled-bg text-status-cancelled',
-  refunded: 'bg-status-refunded-bg text-status-refunded',
-};
+const { t, locale } = useI18n();
 
 type Token =
   | { kind: 'text'; value: string }
   | { kind: 'code'; value: string }
-  | { kind: 'status'; value: string; tone: Tone };
+  | { kind: 'status'; tone: OrderStatus };
 
-// Assinatura visual da tela: em vez de texto corrido genérico, reconhecemos
-// código de pedido (ORD-000123) e palavras de status dentro da resposta da IA
-// e os destacamos — um chip monoespaçado para o código, um selo colorido para
-// o status. É o mesmo princípio de uma etiqueta de envio real.
+// The screen's visual signature: instead of generic running text, we
+// recognize the order code (ORD-000123) and status words inside the AI's
+// reply and highlight them — a monospace chip for the code, a colored badge
+// for the status. Same idea as a real shipping label.
 const tokens = computed<Token[]>(() => {
   if (props.message.role !== 'assistant') {
     return [{ kind: 'text', value: props.message.content }];
@@ -64,10 +44,10 @@ const tokens = computed<Token[]>(() => {
       continue;
     }
 
-    const status = STATUS_WORDS[clean.toLowerCase()];
-    if (status) {
+    const tone = detectStatusTone(clean);
+    if (tone) {
       flush();
-      result.push({ kind: 'status', value: status.label, tone: status.tone });
+      result.push({ kind: 'status', tone });
       buffer += trailing;
       continue;
     }
@@ -79,7 +59,7 @@ const tokens = computed<Token[]>(() => {
 });
 
 const time = computed(() =>
-  new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' }).format(
+  new Intl.DateTimeFormat(locale.value, { hour: '2-digit', minute: '2-digit' }).format(
     new Date(props.message.createdAt),
   ),
 );
@@ -118,7 +98,7 @@ const time = computed(() =>
             v-else
             class="mx-0.5 inline-flex items-center rounded-full px-2 py-0.5 text-[0.78em] font-medium"
             :class="TONE_CLASSES[token.tone]"
-            >{{ token.value }}</span
+            >{{ t(`status.${token.tone}`) }}</span
           >
         </template>
       </p>

@@ -3,12 +3,12 @@ import { getSystemPrompt, getUserPromptTemplate, MessageSchema } from '../prompt
 import type { LLMPort } from '../../ports/LLMPort.ts';
 import type { ChatState } from '../graph.ts';
 
-// Nó de saída: converte o resultado técnico (sucesso/erro + dados do pedido) em
-// linguagem humana. Mesma separação do projeto original — decidir o que aconteceu
-// (nós anteriores) é diferente de comunicar isso (aqui).
+// Output node: turns the technical result (success/error + order data) into
+// human language. Same separation as the original project — deciding what
+// happened (previous nodes) is different from communicating it (here).
 export function createMessageGeneratorNode(llm: LLMPort) {
   return async (state: ChatState): Promise<Partial<ChatState>> => {
-    console.log('💬 Gerando mensagem de resposta...');
+    console.log('💬 Generating reply message...');
 
     const scenario = state.intent === 'order_status'
       ? `order_status_${state.actionSuccess ? 'success' : 'error'}`
@@ -23,19 +23,19 @@ export function createMessageGeneratorNode(llm: LLMPort) {
     try {
       const result = await llm.generateStructured(
         getSystemPrompt(),
-        getUserPromptTemplate({ scenario, details }),
+        getUserPromptTemplate({ scenario, details, locale: state.locale }),
         MessageSchema,
       );
 
       const text = result.success && result.data
         ? result.data.message
-        : 'Desculpe, tive um problema para responder agora. Pode tentar de novo?';
+        : "Sorry, I had trouble replying right now. Could you try again?";
 
       return { messages: [...state.messages, new AIMessage(text)] };
     } catch (error) {
-      console.error('❌ Erro no nó messageGenerator:', error);
+      console.error('❌ Error in the messageGenerator node:', error);
       return {
-        messages: [...state.messages, new AIMessage('Ocorreu um erro ao processar sua mensagem.')],
+        messages: [...state.messages, new AIMessage('There was an error processing your message.')],
       };
     }
   };
