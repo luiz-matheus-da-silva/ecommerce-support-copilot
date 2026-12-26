@@ -8,6 +8,16 @@ const EnvSchema = z.object({
   PORT: z.string().default('3000'),
   DATABASE_URL: z.string({ required_error: 'DATABASE_URL is not set' }),
   OPENROUTER_API_KEY: z.string({ required_error: 'OPENROUTER_API_KEY is not set' }),
+  // Comma-separated, in priority order — OpenRouter tries the first model,
+  // falls back to the next if it's unavailable. Kept in env instead of
+  // hardcoded so a dead/renamed model id can be swapped without a code
+  // change — exactly what happened to the old default
+  // (arcee-ai/trinity-large-preview:free no longer exists on OpenRouter as
+  // of 2026-12-26, confirmed via GET /api/v1/model/{id} returning 404).
+  // Both defaults below were confirmed live and tool-calling-capable via
+  // GET /api/v1/models?supported_parameters=tools on the same date — needed
+  // for Sprint 03 (tool calling), see docs/specs/03-tool-calling.md.
+  OPENROUTER_MODELS: z.string().default('z-ai/glm-5.3:free,google/gemma-4-31b-it:free'),
 });
 
 const env = EnvSchema.parse(process.env);
@@ -19,10 +29,7 @@ export const config = {
     apiKey: env.OPENROUTER_API_KEY,
     httpReferer: '',
     xTitle: 'Ecommerce Support Copilot',
-    models: [
-      // https://openrouter.ai/models?fmt=cards&max_price=0&supported_parameters=response_format
-      'arcee-ai/trinity-large-preview:free',
-    ],
+    models: env.OPENROUTER_MODELS.split(',').map((model) => model.trim()).filter(Boolean),
     provider: {
       sort: { by: 'throughput', partition: 'none' },
     },
