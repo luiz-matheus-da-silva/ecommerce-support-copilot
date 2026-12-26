@@ -10,7 +10,7 @@
   "scripts": {
     "db:up": "docker compose up -d",
     "db:down": "docker compose down",
-    "db:migrate": "npm run prisma:migrate --workspace backend",
+    "db:migrate": "npm run prisma:deploy --workspace backend",
     "db:seed": "npm run db:seed --workspace backend",
     "dev:backend": "npm run dev --workspace backend",
     "dev:frontend": "npm run dev --workspace frontend",

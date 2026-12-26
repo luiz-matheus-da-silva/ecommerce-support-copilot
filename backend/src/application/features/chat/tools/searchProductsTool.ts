@@ -9,9 +9,11 @@ const MAX_RESULTS = 5;
 export function createSearchProductsTool(productSearch: ProductSearchPort) {
   return tool(
     async ({ query }) => {
-      const products = await productSearch.searchByTerm(query, MAX_RESULTS);
+      const products = await productSearch.search(query, MAX_RESULTS);
 
       return JSON.stringify({
+        // A similarity search always returns something (Spec 04, decision 3).
+        note: 'Closest matches by meaning. Some may be unrelated: mention only what fits the request.',
         products: products.map((product) => ({
           name: product.name,
           category: product.category,
@@ -22,14 +24,12 @@ export function createSearchProductsTool(productSearch: ProductSearchPort) {
     },
     {
       name: 'search_products',
-      // The search is a literal text match (semantic search is Phase 4), so
-      // the model has to be told how to phrase the term.
       description:
-        'Search the store catalog by product name or category. It is a literal text match and the catalog is ' +
-        'written in Brazilian Portuguese: pass one short Portuguese keyword, with accents (e.g. "fone" for ' +
-        `headphones, "Informática" for computer items). Returns at most ${MAX_RESULTS} products.`,
+        'Search the store catalog by meaning, in any language. Pass a short description of the product itself ' +
+        '(for a vague need like "listen to music while running", name the kind of product, e.g. "bluetooth headphones"). ' +
+        `Returns the ${MAX_RESULTS} closest products with current price and stock.`,
       schema: z.object({
-        query: z.string().trim().min(2).describe('Short Portuguese keyword to match'),
+        query: z.string().trim().min(2).describe('Short description of the product wanted'),
       }),
     },
   );

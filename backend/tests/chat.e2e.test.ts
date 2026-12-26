@@ -23,27 +23,27 @@ describe('Chat - tool calling and memory (E2E)', async () => {
   });
 
   it('returns the status of an existing order', async () => {
+    const sessionId = randomUUID();
     const response = await app.inject({
       method: 'POST',
       url: '/chat',
-      payload: { question: `What is the status of order ${existingOrderNumber}?`, sessionId: randomUUID() },
+      payload: { question: `What is the status of order ${existingOrderNumber}?`, sessionId },
     });
 
     assert.equal(response.statusCode, 200);
-    const body = JSON.parse(response.body);
-    assert.ok(body.reply.length > 0);
+    assert.deepEqual([...new Set(await toolsUsed(sessionId))], ['get_order_status']);
   });
 
   it('replies politely when the order does not exist', async () => {
+    const sessionId = randomUUID();
     const response = await app.inject({
       method: 'POST',
       url: '/chat',
-      payload: { question: 'What is the status of order ORD-999999?', sessionId: randomUUID() },
+      payload: { question: 'What is the status of order ORD-999999?', sessionId },
     });
 
     assert.equal(response.statusCode, 200);
-    const body = JSON.parse(response.body);
-    assert.ok(body.reply.length > 0);
+    assert.deepEqual([...new Set(await toolsUsed(sessionId))], ['get_order_status']);
   });
 
   // Spec 02 (persistent conversation memory) test plan.
@@ -118,6 +118,20 @@ describe('Chat - tool calling and memory (E2E)', async () => {
     const response = await app.inject({ method: 'POST', url: '/chat', payload: { question, sessionId } });
     assert.equal(response.statusCode, 200);
   }
+
+  // Spec 04 (catalog RAG).
+  it('answers a natural-language catalog question with the right product', async () => {
+    const sessionId = randomUUID();
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/chat',
+      payload: { question: 'I need a keyboard with mechanical switches, do you sell one?', sessionId },
+    });
+
+    assert.deepEqual([...new Set(await toolsUsed(sessionId))], ['search_products']);
+    assert.match(JSON.parse(response.body).reply, /Teclado Mec[aâ]nico|mechanical keyboard/i);
+  });
 
   it('calls a different tool per question in one conversation', async () => {
     const sessionId = randomUUID();

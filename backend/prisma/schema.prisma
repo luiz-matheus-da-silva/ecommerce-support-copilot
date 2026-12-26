@@ -36,9 +36,21 @@ model Product {
   stock       Int
   createdAt   DateTime    @default(now())
   orderItems  OrderItem[]
+  embedding   ProductEmbedding?
 
   @@index([category])
   @@map("products")
+}
+
+// Search index for the catalog RAG (Spec 04). Prisma has no vector type, so
+// this table is read and written with raw SQL (PgVectorProductSearch).
+model ProductEmbedding {
+  productId String                      @id
+  model     String
+  embedding Unsupported("vector(384)")
+  product   Product                     @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@map("product_embeddings")
 }
 
 model Order {

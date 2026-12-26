@@ -189,7 +189,7 @@ this same catalog).
 | RF04 | The system replies in the language the customer writes in (the pt-BR / en-US / es switcher is the fallback) | ✅ Phase 1 |
 | RF05 | The system keeps conversation context across multiple messages | ✅ Phase 2 |
 | RF06 | The system can decide to call tools to fetch data | ✅ Phase 3 |
-| RF07 | The customer can ask questions about the catalog | ⏳ Phase 4 |
+| RF07 | The customer can ask questions about the catalog | ✅ Phase 4 |
 | RF08 | The customer can request a return/refund | ⏳ Phase 5 |
 | RF09 | Serious complaints or high-value refunds require human approval | ⏳ Phase 6 |
 | RF10 | Every generated reply goes through a safety/content check before being sent | ⏳ Phase 7 |
@@ -217,7 +217,7 @@ each one depends on the previous one making sense first.
   conversation — see `docs/specs/02-persistent-memory.md`
 - [x] **Phase 3 — Tool calling**: the LLM starts deciding *when* to call a
   tool (e.g. fetching order status), instead of the graph deciding for it
-- [ ] **Phase 4 — Catalog RAG**: product embeddings (pgvector) + similarity
+- [x] **Phase 4 — Catalog RAG**: product embeddings (pgvector) + similarity
   search, to answer catalog questions
 - [ ] **Phase 5 — Multi-agent**: each intent (orders, returns, catalog)
   becomes a specialized subgraph, orchestrated by a "supervisor" node
@@ -271,7 +271,7 @@ cp backend/.env.example backend/.env
 
 # 4. Run migrations and seed the database
 npm run db:migrate
-npm run db:seed
+npm run db:seed   # also builds the product search index (downloads a ~120 MB model once)
 
 # 5. Start the backend
 npm run dev:backend
@@ -290,6 +290,7 @@ Open `http://localhost:5173` for the chat and `http://localhost:8080`
 | `npm run db:up` / `db:down` | Starts/stops Postgres via Docker |
 | `npm run db:migrate` | Applies Prisma migrations |
 | `npm run db:seed` | Fills the database with thousands of test records |
+| `npm run db:embed` | Rebuilds the product search index |
 | `npm run dev:backend` | Starts the Fastify API in watch mode |
 | `npm run dev:frontend` | Starts the Vite frontend in dev mode |
 | `npm run test:backend` | Runs the backend's E2E tests |

@@ -2,6 +2,8 @@ import { config } from './config.ts';
 import { prisma } from '../infrastructure/persistence/prisma/client.ts';
 import { checkpointer } from '../infrastructure/persistence/langgraph/checkpointer.ts';
 import { PrismaOrderRepository } from '../infrastructure/persistence/prisma/PrismaOrderRepository.ts';
+import { PgVectorProductSearch } from '../infrastructure/persistence/prisma/PgVectorProductSearch.ts';
+import { LocalEmbeddingAdapter } from '../infrastructure/ai/LocalEmbeddingAdapter.ts';
 import { PrismaProductRepository } from '../infrastructure/persistence/prisma/PrismaProductRepository.ts';
 import { PrismaCustomerRepository } from '../infrastructure/persistence/prisma/PrismaCustomerRepository.ts';
 import { OpenRouterLLMAdapter } from '../infrastructure/ai/OpenRouterLLMAdapter.ts';
@@ -22,8 +24,9 @@ export function buildApp() {
   const orderRepository = new PrismaOrderRepository(prisma);
   const productRepository = new PrismaProductRepository(prisma);
   const customerRepository = new PrismaCustomerRepository(prisma);
+  const productSearch = new PgVectorProductSearch(prisma, new LocalEmbeddingAdapter());
 
-  const graph = createChatGraph(llm, orderRepository, productRepository, checkpointer);
+  const graph = createChatGraph(llm, orderRepository, productSearch, checkpointer);
 
   const app = createServer({
     sendChatMessage: new SendChatMessageUseCase(graph),

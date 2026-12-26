@@ -1,6 +1,6 @@
 # Sprint 04 — Catalog RAG
 
-**Status:** 🔜 Planned
+**Status:** 🟡 E2E run pending
 
 ## Problem
 
@@ -12,14 +12,15 @@ questions.
 
 ## Expected delivery
 
-- [ ] Product embeddings generated and stored (`pgvector`, extension already
+- [x] Product embeddings generated and stored (`pgvector`, extension already
       installed in the database since Sprint 01)
-- [ ] Similarity search returning the most relevant products for the
+- [x] Similarity search returning the most relevant products for the
       customer's question
-- [ ] New graph node that uses the search result to answer (RAG =
-      Retrieval-Augmented Generation)
+- [x] The answer is written from the search result (RAG =
+      Retrieval-Augmented Generation), through the `search_products` tool
+      rather than a new graph node (see Spec 04)
 - [ ] E2E test with a natural-language catalog question returning the
-      correct product
+      correct product (written, not yet run against a real LLM)
 
 ## Depends on
 

@@ -19,6 +19,9 @@ jobs:
           cache: npm
 
       - run: npm ci
+        env:
+          # The embedding runtime would otherwise download GPU binaries on Linux.
+          ONNXRUNTIME_NODE_INSTALL: skip
 
       - name: Type-check (backend + frontend)
         run: npm run typecheck

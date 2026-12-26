@@ -19,10 +19,10 @@ const order: Order = {
 
 function setup(found: Order | null = order) {
   const findByNumber = vi.fn().mockResolvedValue(found);
-  const searchByTerm = vi.fn().mockResolvedValue([]);
+  const search = vi.fn().mockResolvedValue([]);
   const node = createToolsNode([
     createGetOrderStatusTool({ findByNumber }),
-    createSearchProductsTool({ searchByTerm }),
+    createSearchProductsTool({ search }),
   ]);
 
   async function run(name: string, args: Record<string, unknown>) {
@@ -31,17 +31,17 @@ function setup(found: Order | null = order) {
     return result.messages![0] as ToolMessage;
   }
 
-  return { run, findByNumber, searchByTerm };
+  return { run, findByNumber, search };
 }
 
 describe('toolsNode', () => {
   it('runs get_order_status against the order port, without exposing customer data', async () => {
-    const { run, findByNumber, searchByTerm } = setup();
+    const { run, findByNumber, search } = setup();
 
     const reply = await run('get_order_status', { orderNumber: 'ORD-000123' });
 
     expect(findByNumber).toHaveBeenCalledWith('ORD-000123');
-    expect(searchByTerm).not.toHaveBeenCalled();
+    expect(search).not.toHaveBeenCalled();
     expect(reply.tool_call_id).toBe('call-1');
     expect(reply.text).toContain('shipped');
     expect(reply.text).not.toContain('Ana Souza');
@@ -49,11 +49,11 @@ describe('toolsNode', () => {
   });
 
   it('runs search_products against the product port', async () => {
-    const { run, findByNumber, searchByTerm } = setup();
+    const { run, findByNumber, search } = setup();
 
     await run('search_products', { query: 'fone' });
 
-    expect(searchByTerm).toHaveBeenCalledWith('fone', 5);
+    expect(search).toHaveBeenCalledWith('fone', 5);
     expect(findByNumber).not.toHaveBeenCalled();
   });
 
@@ -71,13 +71,13 @@ describe('toolsNode', () => {
     ['search_products', { query: 42 }],
     ['search_products', { query: ' ' }],
   ])('rejects malformed arguments for %s before reaching a port: %o', async (name, args) => {
-    const { run, findByNumber, searchByTerm } = setup();
+    const { run, findByNumber, search } = setup();
 
     const reply = await run(name, args);
 
     expect(reply.status).toBe('error');
     expect(findByNumber).not.toHaveBeenCalled();
-    expect(searchByTerm).not.toHaveBeenCalled();
+    expect(search).not.toHaveBeenCalled();
   });
 
   it('answers an unknown tool name with an error message', async () => {
