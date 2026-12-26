@@ -1,0 +1,19 @@
+{
+  "name": "ecommerce-support-copilot",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Copiloto de atendimento ao cliente de e-commerce — projeto de estudo de LangGraph, Clean Architecture e prompt engineering",
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
+  "scripts": {
+    "db:up": "docker compose up -d",
+    "db:down": "docker compose down",
+    "db:migrate": "npm run prisma:migrate --workspace backend",
+    "db:seed": "npm run db:seed --workspace backend",
+    "dev:backend": "npm run dev --workspace backend",
+    "dev:frontend": "npm run dev --workspace frontend",
+    "test:backend": "npm run test --workspace backend"
+  }
+}

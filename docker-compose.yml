@@ -1,0 +1,29 @@
+services:
+  postgres:
+    # Usamos pgvector/pgvector em vez de postgres puro: já vem com a extensão
+    # `vector` instalada, necessária na Fase 4 (RAG) do roadmap, evitando migrar
+    # de imagem no meio do projeto. Hoje ela simplesmente não é usada ainda.
+    image: pgvector/pgvector:pg16
+    container_name: ecommerce-support-copilot-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: ecommerce_support_copilot
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  # Interface web simples para inspecionar o banco (as milhares de linhas do seed)
+  # sem precisar instalar um client de Postgres. Acesse em http://localhost:8080
+  adminer:
+    image: adminer
+    restart: unless-stopped
+    ports:
+      - '8080:8080'
+    depends_on:
+      - postgres
+
+volumes:
+  postgres_data:

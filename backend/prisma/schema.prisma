@@ -1,0 +1,107 @@
+// Schema do Prisma: fica isolado em infraestrutura. O domínio (src/domain) NUNCA
+// importa nada daqui — os repositórios é que convertem "model Prisma" em "entidade
+// de domínio" e vice-versa (ver infrastructure/persistence/prisma/*Repository.ts).
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  // Usamos a imagem pgvector/pgvector (ver docker-compose.yml): é Postgres normal
+  // hoje, mas já vem com a extensão `vector` instalada, pronta para a Fase 4 (RAG)
+  // sem precisar trocar de imagem/infra depois.
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Customer {
+  id            String         @id @default(uuid())
+  name          String
+  email         String         @unique
+  phone         String?
+  createdAt     DateTime       @default(now())
+  orders        Order[]
+  conversations Conversation[]
+
+  @@map("customers")
+}
+
+model Product {
+  id          String      @id @default(uuid())
+  sku         String      @unique
+  name        String
+  description String
+  category    String
+  priceCents  Int
+  stock       Int
+  createdAt   DateTime    @default(now())
+  orderItems  OrderItem[]
+
+  @@index([category])
+  @@map("products")
+}
+
+model Order {
+  id         String      @id @default(uuid())
+  number     String      @unique
+  status     String // ver src/domain/value-objects/OrderStatus.ts para os valores válidos
+  customerId String
+  customer   Customer    @relation(fields: [customerId], references: [id])
+  items      OrderItem[]
+  totalCents Int
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+
+  @@index([customerId])
+  @@map("orders")
+}
+
+model OrderItem {
+  id             String  @id @default(uuid())
+  orderId        String
+  order          Order   @relation(fields: [orderId], references: [id])
+  productId      String
+  product        Product @relation(fields: [productId], references: [id])
+  productName    String // "congelado" no momento da compra — não muda se o produto mudar de nome depois
+  quantity       Int
+  unitPriceCents Int
+
+  @@index([orderId])
+  @@map("order_items")
+}
+
+// A partir daqui: tabelas já existentes no schema, mas só usadas a partir da Fase 2
+// (memória persistente). Criar agora evita uma segunda rodada de migration depois,
+// mas os repositórios/adapters que as usam ainda não existem em application/infrastructure.
+model Conversation {
+  id         String    @id @default(uuid())
+  threadId   String    @unique
+  customerId String?
+  customer   Customer? @relation(fields: [customerId], references: [id])
+  messages   Message[]
+  createdAt  DateTime  @default(now())
+
+  @@map("conversations")
+}
+
+model Message {
+  id             String       @id @default(uuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id])
+  role           String // 'user' | 'assistant'
+  content        String
+  createdAt      DateTime     @default(now())
+
+  @@index([conversationId])
+  @@map("messages")
+}
+
+// Fase 4 (RAG) — reservado, não ativo ainda:
+// Para habilitar, adicionar ao datasource: `extensions = [vector]` e ao generator
+// `previewFeatures = ["postgresqlExtensions"]`, então descomentar o model abaixo.
+//
+// model ProductEmbedding {
+//   id        String                 @id @default(uuid())
+//   productId String                 @unique
+//   embedding Unsupported("vector(1536)")
+//   @@map("product_embeddings")
+// }

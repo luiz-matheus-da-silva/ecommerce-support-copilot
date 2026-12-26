@@ -1,0 +1,48 @@
+@import "tailwindcss";
+
+/* Tokens do widget de suporte. O mundo visual é o de etiqueta/recibo de envio:
+   papel kraft como base, tinta de carimbo como acento, selos de status
+   coloridos por estado do pedido — nada de cinza/indigo genérico de chat. */
+@theme {
+  --font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-canvas: #f3efe7;
+  --color-surface: #fffdfa;
+  --color-surface-sunken: #ece6d9;
+  --color-ink: #211d18;
+  --color-ink-secondary: #5c564a;
+  --color-ink-muted: #948c7c;
+  --color-border: rgba(33, 29, 24, 0.1);
+  --color-border-strong: rgba(33, 29, 24, 0.16);
+
+  --color-accent: #284a8c;
+  --color-accent-ink: #eaf0ff;
+  --color-accent-soft: #e4ecfb;
+
+  --color-status-pending: #8a5a00;
+  --color-status-pending-bg: #faecd2;
+  --color-status-paid: #1d5fb0;
+  --color-status-paid-bg: #e2edfc;
+  --color-status-shipped: #0f766e;
+  --color-status-shipped-bg: #ddf3f0;
+  --color-status-delivered: #1c7a46;
+  --color-status-delivered-bg: #e0f5e8;
+  --color-status-cancelled: #b3261e;
+  --color-status-cancelled-bg: #fbe8e6;
+  --color-status-refunded: #5b5146;
+  --color-status-refunded-bg: #eee8db;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+}
+
+body {
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
