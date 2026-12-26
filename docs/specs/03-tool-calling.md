@@ -1,6 +1,6 @@
 # Spec 03 — Tool calling
 
-**Status:** 🟡 Draft
+**Status:** ⚪ Implemented
 **Related sprint:** [Sprint 03](../sprints/sprint-03-tool-calling.md)
 
 ## Problem
@@ -112,6 +112,10 @@ rule as every other boundary in this backend (RNF02).
 since there's no longer a separate final-message-generation step — the
 agent writes the reply itself once it stops requesting tools.
 
+Changed after implementation: the reply follows the language of the
+customer's last message. The `<language>` from the switcher is only the
+fallback, and also picks the hardcoded error reply.
+
 ## Test plan
 
 - Unit — `search_products`/`get_order_status` Zod schemas reject a
@@ -126,19 +130,22 @@ agent writes the reply itself once it stops requesting tools.
 - E2E — both tools called across one multi-turn conversation (same
   `sessionId`), satisfying the sprint's "at least two different tools" bar.
 
-## Open questions
+## Resolved during implementation
 
-- Whether `ChatOpenAI.bindTools()` through OpenRouter's `configuration.baseURL`
-  produces a correctly-shaped `AIMessage.tool_calls` — OpenRouter's tool
-  shape is confirmed OpenAI-compatible, LangChain.js's `bindTools` is
-  confirmed to exist, but the two were **not tested together** by the
-  research for this spec. First thing to verify with a tiny smoke test
-  before building the full node.
-- Exact error OpenRouter returns when `require_parameters: true` finds no
-  matching provider — not stated in the docs read. Confirm empirically.
-- `strict: true` (a `bindTools` option) is documented for OpenAI directly;
-  not confirmed whether OpenRouter's proxy honors it. Leave it off unless
-  proven necessary.
+- `bindTools()` through OpenRouter **does** produce a correct
+  `AIMessage.tool_calls` (smoke test and E2E with free models).
+- Free models are often rate-limited upstream (`429`): both default models
+  were on 2026-12-26. E2E ran with
+  `OPENROUTER_MODELS=nvidia/nemotron-3.5-lightning:free,nvidia/nemotron-3.5-super-vl:free`.
+- The catalog is in Portuguese and the search is literal, so the tool
+  description tells the model to search with a Portuguese keyword. `ILIKE`
+  still requires matching accents.
+- Tool results are an allow-list (no customer name or internal ids), since
+  they go to the LLM provider and into the checkpoint.
+- At most 4 tool rounds per customer message (`MAX_TOOL_ROUNDS`).
+- `LLMPort` was kept, as Decision 3 says, but no node uses it now.
+- Not verified: the error returned when `require_parameters: true` finds no
+  provider. `strict` was left off.
 
 ## References
 

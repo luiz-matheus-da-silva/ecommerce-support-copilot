@@ -72,8 +72,8 @@ src/
 ├── application/       # Use cases and PORTS (interfaces). Depends only on domain/.
 │   │                  # Defines WHAT the system does, never HOW (that's infra).
 │   ├── features/        one folder per feature, each with its own ports/ + use-cases/
-│   │   ├── chat/          LLMPort, OrderLookupPort, ConversationRepositoryPort,
-│   │   │                  the LangGraph graph (nodes, prompts), SendChatMessageUseCase
+│   │   ├── chat/          ToolCallingPort, OrderLookupPort, ProductSearchPort,
+│   │   │                  the LangGraph graph (nodes, tools, prompts), SendChatMessageUseCase
 │   │   ├── products/      ProductRepositoryPort, ListProductsUseCase
 │   │   ├── customers/     CustomerRepositoryPort, ListCustomersUseCase
 │   │   └── orders/        OrderListingPort, ListOrdersUseCase
@@ -81,7 +81,7 @@ src/
 │
 ├── infrastructure/     # Concrete implementations of the ports. Depends on
 │   │                  # application/ and domain/, never the other way around.
-│   ├── ai/              OpenRouterLLMAdapter (implements LLMPort)
+│   ├── ai/              OpenRouterLLMAdapter (implements ToolCallingPort and LLMPort)
 │   └── persistence/     PrismaOrderRepository (implements OrderLookupPort AND
 │                         OrderListingPort — see Interface Segregation below), etc.
 │
@@ -100,16 +100,15 @@ without touching `domain/` or `application/features/chat/*`.
 
 ### SOLID in practice (not loose theory — where each letter shows up in the code)
 
-- **S — Single Responsibility**: each graph node (`identifyIntentNode`,
-  `orderStatusNode`, `messageGeneratorNode`) does one thing. The
+- **S — Single Responsibility**: each graph node (`agentNode`,
+  `toolsNode`) does one thing. The
   `PrismaOrderRepository` only knows how to fetch/list orders; it doesn't
   generate messages or decide routing.
-- **O — Open/Closed**: adding a new intent (e.g. `return_refund` in Phase 4)
-  means creating a new node and registering it in the graph — existing
-  nodes don't change.
+- **O — Open/Closed**: adding a new capability means creating a
+  new tool and registering it in the graph — existing nodes don't change.
 - **L — Liskov Substitution**: any implementation of `OrderLookupPort`
   (Prisma, an in-memory mock for tests, a future external API) can replace
-  another without breaking `orderStatusNode`.
+  another without breaking `get_order_status`.
 - **I — Interface Segregation**: `OrderRepositoryPort` used to have two
   methods for two unrelated consumers (`findByNumber` for chat,
   `listPaginated` for the orders listing) — split into `OrderLookupPort`
@@ -117,7 +116,7 @@ without touching `domain/` or `application/features/chat/*`.
   folders, each with only the one method its actual consumer needs.
   `PrismaOrderRepository` implements both, same class, two narrow contracts.
 - **D — Dependency Inversion**: `application/features/chat/graph.ts` depends on
-  `LLMPort`/`OrderLookupPort` (abstractions), never directly on
+  `ToolCallingPort`/`OrderLookupPort` (abstractions), never directly on
   `OpenRouterLLMAdapter`/`PrismaOrderRepository`. The concrete
   implementation is decided by `main/container.ts`.
 
@@ -187,9 +186,9 @@ this same catalog).
 | RF01 | The customer can send a natural-language message via chat | ✅ Phase 1 |
 | RF02 | The system identifies whether the intent is an order-status lookup or something else | ✅ Phase 1 |
 | RF03 | The system checks a real order's status by its number | ✅ Phase 1 |
-| RF04 | The system replies in natural language, in the language selected via the switcher (pt-BR / en-US / es) | ✅ Phase 1 |
+| RF04 | The system replies in the language the customer writes in (the pt-BR / en-US / es switcher is the fallback) | ✅ Phase 1 |
 | RF05 | The system keeps conversation context across multiple messages | ✅ Phase 2 |
-| RF06 | The system can decide to call tools to fetch data | ⏳ Phase 3 |
+| RF06 | The system can decide to call tools to fetch data | ✅ Phase 3 |
 | RF07 | The customer can ask questions about the catalog | ⏳ Phase 4 |
 | RF08 | The customer can request a return/refund | ⏳ Phase 5 |
 | RF09 | Serious complaints or high-value refunds require human approval | ⏳ Phase 6 |
@@ -216,7 +215,7 @@ each one depends on the previous one making sense first.
 - [x] **Phase 2 — Persistent memory**: LangGraph checkpointer (`PostgresSaver`)
   + `thread_id`, so the chat remembers earlier messages from the same
   conversation — see `docs/specs/02-persistent-memory.md`
-- [ ] **Phase 3 — Tool calling**: the LLM starts deciding *when* to call a
+- [x] **Phase 3 — Tool calling**: the LLM starts deciding *when* to call a
   tool (e.g. fetching order status), instead of the graph deciding for it
 - [ ] **Phase 4 — Catalog RAG**: product embeddings (pgvector) + similarity
   search, to answer catalog questions

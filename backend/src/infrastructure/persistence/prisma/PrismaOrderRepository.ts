@@ -36,7 +36,7 @@ function toDomainOrder(order: {
 
 // Concrete adapter implementing BOTH order-related ports: it is the ONLY
 // class in the project that knows Prisma is behind the order query —
-// everything that depends on OrderLookupPort (the orderStatusNode) or
+// everything that depends on OrderLookupPort (the get_order_status tool) or
 // OrderListingPort (ListOrdersUseCase) has no idea it's Postgres underneath.
 export class PrismaOrderRepository implements OrderLookupPort, OrderListingPort {
   private readonly prisma: PrismaClient;

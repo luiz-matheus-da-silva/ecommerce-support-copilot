@@ -1,6 +1,9 @@
 import { ChatOpenAI } from '@langchain/openai';
 import { z } from 'zod/v3';
 import { createAgent, HumanMessage, providerStrategy, SystemMessage } from 'langchain';
+import type { AIMessage, BaseMessage } from '@langchain/core/messages';
+import type { StructuredToolInterface } from '@langchain/core/tools';
+import type { ToolCallingPort } from '../../application/features/chat/ports/ToolCallingPort.ts';
 import type { LLMPort, LLMResult } from '../../application/features/chat/ports/LLMPort.ts';
 
 export type OpenRouterConfig = {
@@ -18,13 +21,21 @@ export type OpenRouterConfig = {
 // there, the `catch` block returned `success: true` by mistake — here
 // `success` reflects what actually happened, so callers don't have to guess
 // by inspecting `error`.
-export class OpenRouterLLMAdapter implements LLMPort {
+export class OpenRouterLLMAdapter implements LLMPort, ToolCallingPort {
   private readonly config: OpenRouterConfig;
   private readonly llmClient: ChatOpenAI;
+  private readonly toolClient: ChatOpenAI;
 
   constructor(config: OpenRouterConfig) {
     this.config = config;
-    this.llmClient = new ChatOpenAI({
+    this.llmClient = this.createClient(config.provider);
+    // OpenRouter treats `tools` as a soft preference by default and silently
+    // drops it on a provider that can't honor it. This makes it mandatory.
+    this.toolClient = this.createClient({ ...config.provider, require_parameters: true });
+  }
+
+  private createClient(provider: Record<string, unknown>): ChatOpenAI {
+    return new ChatOpenAI({
       apiKey: this.config.apiKey,
       modelName: this.config.models.at(0),
       temperature: this.config.temperature,
@@ -37,9 +48,17 @@ export class OpenRouterLLMAdapter implements LLMPort {
       },
       modelKwargs: {
         models: this.config.models,
-        provider: this.config.provider,
+        provider,
       },
     });
+  }
+
+  async invokeWithTools(
+    systemPrompt: string,
+    messages: BaseMessage[],
+    tools: StructuredToolInterface[],
+  ): Promise<AIMessage> {
+    return this.toolClient.bindTools(tools).invoke([new SystemMessage(systemPrompt), ...messages]);
   }
 
   async generateStructured<T>(

@@ -1,6 +1,6 @@
 # Sprint 03 — Tool calling
 
-**Status:** 🔜 Planned
+**Status:** ✅ Done
 
 ## Problem
 
@@ -12,13 +12,13 @@ itself to decide, dynamically, when and which tool to call.
 
 ## Expected delivery
 
-- [ ] At least 2 real tools registered with the LLM (e.g. `getOrderStatus`,
+- [x] At least 2 real tools registered with the LLM (e.g. `getOrderStatus`,
       `searchProduct`)
-- [ ] The LLM picks the right tool based on the customer's question, with no
+- [x] The LLM picks the right tool based on the customer's question, with no
       fixed routing node deciding for it
-- [ ] Tool input validated with Zod before it runs — never blindly trust what
+- [x] Tool input validated with Zod before it runs — never blindly trust what
       the LLM asks to call
-- [ ] E2E test covering at least two different tools
+- [x] E2E test covering at least two different tools
 
 ## Depends on
 

@@ -1,16 +1,17 @@
 import { randomUUID } from 'node:crypto';
 import { describe, it, before } from 'node:test';
 import assert from 'node:assert/strict';
+import type { BaseMessage, ToolMessage } from '@langchain/core/messages';
 import { buildApp } from '../src/main/container.ts';
 import { prisma } from '../src/infrastructure/persistence/prisma/client.ts';
-import { setupCheckpointer } from '../src/infrastructure/persistence/langgraph/checkpointer.ts';
+import { checkpointer, setupCheckpointer } from '../src/infrastructure/persistence/langgraph/checkpointer.ts';
 
 // A real end-to-end test: starts the real Fastify server, uses the real
 // Postgres database (populated by the seed), and makes a real call to the
 // LLM via OpenRouter. Requires DATABASE_URL and OPENROUTER_API_KEY to be set
 // and `npm run db:seed` to have run already. No mocks on purpose — see
 // README, "Tests" section.
-describe('Chat - Order status lookup (E2E)', async () => {
+describe('Chat - tool calling and memory (E2E)', async () => {
   const app = buildApp();
   let existingOrderNumber = '';
 
@@ -98,6 +99,36 @@ describe('Chat - Order status lookup (E2E)', async () => {
     assert.ok(
       !body.reply.toLowerCase().includes(existingOrderNumber.toLowerCase()),
       `session B should not know about ${existingOrderNumber} from session A, got: "${body.reply}"`,
+    );
+  });
+
+  // Spec 03 (tool calling). A non-empty reply proves nothing here (the model
+  // could invent one), so these read the saved conversation to see which
+  // tools actually ran and succeeded.
+  async function toolsUsed(sessionId: string): Promise<string[]> {
+    const saved = await checkpointer.getTuple({ configurable: { thread_id: sessionId } });
+    const messages = (saved?.checkpoint.channel_values.messages ?? []) as BaseMessage[];
+    return messages
+      .filter((message): message is ToolMessage => message.getType() === 'tool')
+      .filter((message) => message.status !== 'error')
+      .map((message) => message.name!);
+  }
+
+  async function ask(question: string, sessionId: string) {
+    const response = await app.inject({ method: 'POST', url: '/chat', payload: { question, sessionId } });
+    assert.equal(response.statusCode, 200);
+  }
+
+  it('calls a different tool per question in one conversation', async () => {
+    const sessionId = randomUUID();
+
+    await ask(`What is the status of order ${existingOrderNumber}?`, sessionId);
+    assert.deepEqual([...new Set(await toolsUsed(sessionId))], ['get_order_status']);
+
+    await ask('Do you have bluetooth headphones?', sessionId);
+    assert.ok(
+      (await toolsUsed(sessionId)).includes('search_products'),
+      `expected search_products, got: ${await toolsUsed(sessionId)}`,
     );
   });
 });

@@ -23,7 +23,7 @@ export function buildApp() {
   const productRepository = new PrismaProductRepository(prisma);
   const customerRepository = new PrismaCustomerRepository(prisma);
 
-  const graph = createChatGraph(llm, orderRepository, checkpointer);
+  const graph = createChatGraph(llm, orderRepository, productRepository, checkpointer);
 
   const app = createServer({
     sendChatMessage: new SendChatMessageUseCase(graph),
