@@ -1,6 +1,6 @@
 # Spec 02 — Persistent conversation memory
 
-**Status:** 🟡 Draft
+**Status:** ⚪ Implemented
 **Related sprint:** [Sprint 02](../sprints/sprint-02-persistent-memory.md)
 
 ## Problem
@@ -62,8 +62,8 @@ applies yet, since the product has no login).
   `crypto.randomUUID()`, persists in `localStorage`.
 
 **Changed files:**
-- `backend/src/application/chat/graph.ts` / `factory.ts` — `.compile({ checkpointer })`.
-- `backend/src/application/use-cases/SendChatMessageUseCase.ts` —
+- `backend/src/application/features/chat/graph.ts` / `factory.ts` — `.compile({ checkpointer })`.
+- `backend/src/application/features/chat/use-cases/SendChatMessageUseCase.ts` —
   `execute(question, sessionId)`; passes
   `{ configurable: { thread_id: sessionId } }` into `graph.invoke(...)`.
 - `backend/src/presentation/http/routes/chat.route.ts` — the body schema now

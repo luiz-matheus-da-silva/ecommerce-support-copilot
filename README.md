@@ -71,14 +71,19 @@ src/
 │
 ├── application/       # Use cases and PORTS (interfaces). Depends only on domain/.
 │   │                  # Defines WHAT the system does, never HOW (that's infra).
-│   ├── ports/           LLMPort, OrderRepositoryPort, ConversationRepositoryPort
-│   ├── chat/            the LangGraph graph (nodes, prompts) — the support orchestration
-│   └── use-cases/       SendChatMessageUseCase, ListProductsUseCase, etc.
+│   ├── features/        one folder per feature, each with its own ports/ + use-cases/
+│   │   ├── chat/          LLMPort, OrderLookupPort, ConversationRepositoryPort,
+│   │   │                  the LangGraph graph (nodes, prompts), SendChatMessageUseCase
+│   │   ├── products/      ProductRepositoryPort, ListProductsUseCase
+│   │   ├── customers/     CustomerRepositoryPort, ListCustomersUseCase
+│   │   └── orders/        OrderListingPort, ListOrdersUseCase
+│   └── shared/           Page<T> — the cursor-pagination type every listing feature uses
 │
 ├── infrastructure/     # Concrete implementations of the ports. Depends on
 │   │                  # application/ and domain/, never the other way around.
 │   ├── ai/              OpenRouterLLMAdapter (implements LLMPort)
-│   └── persistence/     PrismaOrderRepository (implements OrderRepositoryPort), etc.
+│   └── persistence/     PrismaOrderRepository (implements OrderLookupPort AND
+│                         OrderListingPort — see Interface Segregation below), etc.
 │
 ├── presentation/       # Entry adapters (HTTP). Translates request/response
 │   └── http/            into use-case calls — no business logic here.
@@ -91,25 +96,28 @@ src/
 `presentation → application → domain` and `infrastructure → application → domain`.
 `domain` points to nothing. This is what lets you, for example, swap
 Postgres for another database, or OpenRouter for another LLM provider,
-without touching `domain/` or `application/chat/*`.
+without touching `domain/` or `application/features/chat/*`.
 
 ### SOLID in practice (not loose theory — where each letter shows up in the code)
 
 - **S — Single Responsibility**: each graph node (`identifyIntentNode`,
   `orderStatusNode`, `messageGeneratorNode`) does one thing. The
-  `PrismaOrderRepository` only knows how to fetch an order; it doesn't
+  `PrismaOrderRepository` only knows how to fetch/list orders; it doesn't
   generate messages or decide routing.
 - **O — Open/Closed**: adding a new intent (e.g. `return_refund` in Phase 4)
   means creating a new node and registering it in the graph — existing
   nodes don't change.
-- **L — Liskov Substitution**: any implementation of `OrderRepositoryPort`
+- **L — Liskov Substitution**: any implementation of `OrderLookupPort`
   (Prisma, an in-memory mock for tests, a future external API) can replace
   another without breaking `orderStatusNode`.
-- **I — Interface Segregation**: `OrderRepositoryPort` only has the methods
-  the current use cases actually need — there is no generic, full-CRUD
-  `RepositoryPort`.
-- **D — Dependency Inversion**: `application/chat/graph.ts` depends on
-  `LLMPort`/`OrderRepositoryPort` (abstractions), never directly on
+- **I — Interface Segregation**: `OrderRepositoryPort` used to have two
+  methods for two unrelated consumers (`findByNumber` for chat,
+  `listPaginated` for the orders listing) — split into `OrderLookupPort`
+  and `OrderListingPort` when the backend was reorganized into feature
+  folders, each with only the one method its actual consumer needs.
+  `PrismaOrderRepository` implements both, same class, two narrow contracts.
+- **D — Dependency Inversion**: `application/features/chat/graph.ts` depends on
+  `LLMPort`/`OrderLookupPort` (abstractions), never directly on
   `OpenRouterLLMAdapter`/`PrismaOrderRepository`. The concrete
   implementation is decided by `main/container.ts`.
 
@@ -139,7 +147,7 @@ composable.
 
 ```
 Customer 1───N Order 1───N OrderItem N───1 Product
-Customer 1───N Conversation 1───N Message        (reserved for Phase 2)
+Customer 1───N Conversation 1───N Message        (reserved, still unused)
 ```
 
 - **Customer**: id, name, email (unique), phone
@@ -147,7 +155,10 @@ Customer 1───N Conversation 1───N Message        (reserved for Phase
 - **Order**: id, number (unique, e.g. `ORD-000123`), status, customerId, totalCents
 - **OrderItem**: id, orderId, productId, productName (frozen at purchase time), quantity, unitPriceCents
 - **Conversation** / **Message**: tables already exist in the schema, but
-  unused until Phase 2 (persistent memory) — see `prisma/schema.prisma`
+  still unused — Phase 2 (persistent memory) ended up using LangGraph's own
+  checkpointer tables instead (see `docs/specs/02-persistent-memory.md`).
+  These stay reserved for a possible future need: a human-readable support
+  log, separate from the checkpointer's internal state.
 
 Monetary values are always stored in **integer cents**, never as a float, to
 avoid rounding errors.
@@ -177,7 +188,7 @@ this same catalog).
 | RF02 | The system identifies whether the intent is an order-status lookup or something else | ✅ Phase 1 |
 | RF03 | The system checks a real order's status by its number | ✅ Phase 1 |
 | RF04 | The system replies in natural language, in the language selected via the switcher (pt-BR / en-US / es) | ✅ Phase 1 |
-| RF05 | The system keeps conversation context across multiple messages | ⏳ Phase 2 |
+| RF05 | The system keeps conversation context across multiple messages | ✅ Phase 2 |
 | RF06 | The system can decide to call tools to fetch data | ⏳ Phase 3 |
 | RF07 | The customer can ask questions about the catalog | ⏳ Phase 4 |
 | RF08 | The customer can request a return/refund | ⏳ Phase 5 |
@@ -190,7 +201,7 @@ this same catalog).
 |---|---|
 | RNF01 | Layered architecture (Clean Architecture), with a one-way dependency rule |
 | RNF02 | No business logic decided solely by the LLM — any action that persists data goes through code-level validation (Zod) before running |
-| RNF03 | Any LLM provider or database must be swappable without changing `domain/` or `application/chat/*` (see the ports) |
+| RNF03 | Any LLM provider or database must be swappable without changing `domain/` or `application/features/*` (see the ports) |
 | RNF04 | Real E2E tests (no LLM mocks), to validate prompt + schema + graph together |
 | RNF05 | The frontend only consumes the backend's HTTP API — no direct LLM or database call from the frontend |
 
@@ -202,10 +213,9 @@ each one depends on the previous one making sense first.
 - [x] **Phase 1 — Foundation**: Clean Architecture, intent routing, real
   Postgres query, memoryless chat (same as the original medical appointment
   project)
-- [ ] **Phase 2 — Persistent memory**: LangGraph checkpointer + `thread_id`,
-  so the chat remembers earlier messages from the same conversation
-  (`ConversationRepositoryPort` already exists, awaiting implementation —
-  see `docs/specs/02-persistent-memory.md`)
+- [x] **Phase 2 — Persistent memory**: LangGraph checkpointer (`PostgresSaver`)
+  + `thread_id`, so the chat remembers earlier messages from the same
+  conversation — see `docs/specs/02-persistent-memory.md`
 - [ ] **Phase 3 — Tool calling**: the LLM starts deciding *when* to call a
   tool (e.g. fetching order status), instead of the graph deciding for it
 - [ ] **Phase 4 — Catalog RAG**: product embeddings (pgvector) + similarity

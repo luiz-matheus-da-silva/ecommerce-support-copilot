@@ -15,7 +15,7 @@ each one depends on the previous one making sense first.
 | Sprint | Topic | Status |
 |---|---|---|
 | [01](./sprint-01-foundation.md) | Foundation (Clean Architecture + order status) | ✅ Done |
-| [02](./sprint-02-persistent-memory.md) | Persistent conversation memory | 🔜 Planned |
+| [02](./sprint-02-persistent-memory.md) | Persistent conversation memory | ✅ Done |
 | [03](./sprint-03-tool-calling.md) | Tool calling | 🔜 Planned |
 | [04](./sprint-04-rag-catalog.md) | Catalog RAG | 🔜 Planned |
 | [05](./sprint-05-multi-agent.md) | Multi-agent | 🔜 Planned |

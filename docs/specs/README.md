@@ -35,7 +35,8 @@ No code for a sprint is written before its matching spec is at least
 
 | # | Spec | Sprint | Status |
 |---|---|---|---|
-| [02](./02-persistent-memory.md) | Persistent conversation memory | [Sprint 02](../sprints/sprint-02-persistent-memory.md) | 🟡 Draft |
+| [02](./02-persistent-memory.md) | Persistent conversation memory | [Sprint 02](../sprints/sprint-02-persistent-memory.md) | ⚪ Implemented |
+| [03](./03-tool-calling.md) | Tool calling | [Sprint 03](../sprints/sprint-03-tool-calling.md) | 🟡 Draft |
 
 ## Template
 
