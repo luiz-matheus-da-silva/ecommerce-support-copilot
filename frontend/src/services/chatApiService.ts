@@ -7,15 +7,15 @@ import { i18n } from '../i18n/index.ts';
 // creating another class that implements this interface, without touching
 // whoever consumes it.
 export interface ChatApiPort {
-  sendMessage(question: string, locale: string): Promise<SendMessageResponse>;
+  sendMessage(question: string, sessionId: string, locale: string): Promise<SendMessageResponse>;
 }
 
 export class HttpChatApiService implements ChatApiPort {
-  async sendMessage(question: string, locale: string): Promise<SendMessageResponse> {
+  async sendMessage(question: string, sessionId: string, locale: string): Promise<SendMessageResponse> {
     const response = await fetch('/api/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ question, locale }),
+      body: JSON.stringify({ question, sessionId, locale }),
     });
 
     if (!response.ok) {

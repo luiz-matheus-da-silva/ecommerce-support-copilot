@@ -1,14 +1,15 @@
 import { config } from './config.ts';
 import { prisma } from '../infrastructure/persistence/prisma/client.ts';
+import { checkpointer } from '../infrastructure/persistence/langgraph/checkpointer.ts';
 import { PrismaOrderRepository } from '../infrastructure/persistence/prisma/PrismaOrderRepository.ts';
 import { PrismaProductRepository } from '../infrastructure/persistence/prisma/PrismaProductRepository.ts';
 import { PrismaCustomerRepository } from '../infrastructure/persistence/prisma/PrismaCustomerRepository.ts';
 import { OpenRouterLLMAdapter } from '../infrastructure/ai/OpenRouterLLMAdapter.ts';
-import { createChatGraph } from '../application/chat/factory.ts';
-import { SendChatMessageUseCase } from '../application/use-cases/SendChatMessageUseCase.ts';
-import { ListProductsUseCase } from '../application/use-cases/ListProductsUseCase.ts';
-import { ListCustomersUseCase } from '../application/use-cases/ListCustomersUseCase.ts';
-import { ListOrdersUseCase } from '../application/use-cases/ListOrdersUseCase.ts';
+import { createChatGraph } from '../application/features/chat/factory.ts';
+import { SendChatMessageUseCase } from '../application/features/chat/use-cases/SendChatMessageUseCase.ts';
+import { ListProductsUseCase } from '../application/features/products/use-cases/ListProductsUseCase.ts';
+import { ListCustomersUseCase } from '../application/features/customers/use-cases/ListCustomersUseCase.ts';
+import { ListOrdersUseCase } from '../application/features/orders/use-cases/ListOrdersUseCase.ts';
 import { createServer } from '../presentation/http/server.ts';
 
 // Composition Root: the ONLY place in the system that knows ALL the concrete
@@ -22,7 +23,7 @@ export function buildApp() {
   const productRepository = new PrismaProductRepository(prisma);
   const customerRepository = new PrismaCustomerRepository(prisma);
 
-  const graph = createChatGraph(llm, orderRepository);
+  const graph = createChatGraph(llm, orderRepository, checkpointer);
 
   const app = createServer({
     sendChatMessage: new SendChatMessageUseCase(graph),

@@ -1,5 +1,5 @@
-import { getSystemPrompt, getUserPromptTemplate, IntentSchema } from '../prompts/v1/identifyIntent.ts';
-import type { LLMPort } from '../../ports/LLMPort.ts';
+import { getSystemPrompt, getUserPromptTemplate, IntentSchema, type ConversationTurn } from '../prompts/v1/identifyIntent.ts';
+import type { LLMPort } from '../ports/LLMPort.ts';
 import type { ChatState } from '../graph.ts';
 
 // Entry node: turns the customer's free-form message into structured data
@@ -8,12 +8,20 @@ import type { ChatState } from '../graph.ts';
 export function createIdentifyIntentNode(llm: LLMPort) {
   return async (state: ChatState): Promise<Partial<ChatState>> => {
     console.log('🔍 Identifying intent...');
-    const input = state.messages.at(-1)!.text;
+
+    // `state.messages` is restored from the checkpointer across turns of
+    // the same thread_id (Spec 02) — sending the whole conversation, not
+    // just the latest message, is what lets a follow-up question resolve
+    // "it"/"that order" to something mentioned earlier.
+    const conversation: ConversationTurn[] = state.messages.map((message) => ({
+      role: message.getType() === 'human' ? 'customer' : 'assistant',
+      text: message.text,
+    }));
 
     try {
       const result = await llm.generateStructured(
         getSystemPrompt(),
-        getUserPromptTemplate(input),
+        getUserPromptTemplate(conversation),
         IntentSchema,
       );
 

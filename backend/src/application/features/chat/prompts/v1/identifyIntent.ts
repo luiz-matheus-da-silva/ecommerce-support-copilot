@@ -41,28 +41,45 @@ export const getSystemPrompt = () => {
     },
     examples: [
       {
-        input: "Hi, my order ORD-004821 still hasn't arrived, what happened?",
+        conversation: [{ role: 'customer', text: "Hi, my order ORD-004821 still hasn't arrived, what happened?" }],
         output: { intent: 'order_status', orderNumber: 'ORD-004821' },
       },
       {
-        input: 'I want to return a product I bought',
+        // follow-up in the SAME conversation, no order number of its own —
+        // must reuse ORD-004821 from the earlier turn, not go blank
+        conversation: [
+          { role: 'customer', text: "Hi, my order ORD-004821 still hasn't arrived, what happened?" },
+          { role: 'assistant', text: "Let me check that for you. I'm sorry for the delay." },
+          { role: 'customer', text: 'and when will it arrive?' },
+        ],
+        output: { intent: 'order_status', orderNumber: 'ORD-004821' },
+      },
+      {
+        conversation: [{ role: 'customer', text: 'I want to return a product I bought' }],
         output: { intent: 'unknown' },
       },
       {
-        input: 'Do you sell bluetooth headphones?',
+        conversation: [{ role: 'customer', text: 'Do you sell bluetooth headphones?' }],
         output: { intent: 'unknown' },
       },
     ],
   });
 };
 
-export const getUserPromptTemplate = (question: string) => {
+export type ConversationTurn = { role: 'customer' | 'assistant'; text: string };
+
+// Takes the whole conversation (restored from the checkpointer across
+// turns, see Spec 02), not just the latest message — otherwise a follow-up
+// like "and when does it arrive?" has no order number of its own to extract,
+// and the classifier would wrongly fall back to `unknown` every time.
+export const getUserPromptTemplate = (conversation: ConversationTurn[]) => {
   return JSON.stringify({
-    question,
+    conversation,
     instructions: [
-      "Analyze the customer's message and determine the intent",
-      'Extract the order number if present',
-      'Only respond with the fields present in the message',
+      'Analyze the LAST customer message to determine the intent',
+      'Use the EARLIER messages only as context — e.g. if the last message is a follow-up ("and when does it arrive?", "is it paid?") with no order number of its own, reuse the order number from an earlier message in this same conversation',
+      'Extract the order number if present in the last message or inferable from earlier context',
+      'Only respond with the fields present or inferable from the conversation',
     ],
   });
 };

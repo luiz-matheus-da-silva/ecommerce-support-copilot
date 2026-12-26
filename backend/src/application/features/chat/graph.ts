@@ -6,10 +6,11 @@ import {
 } from '@langchain/langgraph';
 import { withLangGraph } from '@langchain/langgraph/zod';
 import type { BaseMessage } from '@langchain/core/messages';
+import type { PostgresSaver } from '@langchain/langgraph-checkpoint-postgres';
 import { z } from 'zod/v3';
 
-import type { LLMPort } from '../ports/LLMPort.ts';
-import type { OrderRepositoryPort } from '../ports/OrderRepositoryPort.ts';
+import type { LLMPort } from './ports/LLMPort.ts';
+import type { OrderLookupPort } from './ports/OrderLookupPort.ts';
 import { createIdentifyIntentNode } from './nodes/identifyIntentNode.ts';
 import { createOrderStatusNode } from './nodes/orderStatusNode.ts';
 import { createMessageGeneratorNode } from './nodes/messageGeneratorNode.ts';
@@ -38,37 +39,37 @@ const ChatStateAnnotation = z.object({
 
 export type ChatState = z.infer<typeof ChatStateAnnotation>;
 
+// Extracted (not an inline arrow function) specifically so it has a unit
+// test of its own — a pure function of state, no I/O, no LLM call.
+export function routeAfterIdentifyIntent(state: ChatState): 'orderStatus' | 'message' {
+  if (state.error || state.intent !== 'order_status') {
+    return 'message';
+  }
+  return 'orderStatus';
+}
+
 // This function only receives PORTS (interfaces), never concrete Prisma or
 // OpenRouter classes. The composition root (main/container.ts) decides the
 // concrete implementation — this inversion is what keeps the graph
 // (orchestration rule, application layer) independent of infrastructure,
 // rather than the other way around.
-export function buildChatGraph(llm: LLMPort, orderRepository: OrderRepositoryPort) {
+export function buildChatGraph(llm: LLMPort, orderLookup: OrderLookupPort, checkpointer: PostgresSaver) {
   const workflow = new StateGraph({
     stateSchema: ChatStateAnnotation,
   })
     .addNode('identifyIntent', createIdentifyIntentNode(llm))
-    .addNode('orderStatus', createOrderStatusNode(orderRepository))
+    .addNode('orderStatus', createOrderStatusNode(orderLookup))
     .addNode('message', createMessageGeneratorNode(llm))
 
     .addEdge(START, 'identifyIntent')
 
-    .addConditionalEdges(
-      'identifyIntent',
-      (state: ChatState): string => {
-        if (state.error || state.intent !== 'order_status') {
-          return 'message';
-        }
-        return 'orderStatus';
-      },
-      {
-        orderStatus: 'orderStatus',
-        message: 'message',
-      },
-    )
+    .addConditionalEdges('identifyIntent', routeAfterIdentifyIntent, {
+      orderStatus: 'orderStatus',
+      message: 'message',
+    })
 
     .addEdge('orderStatus', 'message')
     .addEdge('message', END);
 
-  return workflow.compile();
+  return workflow.compile({ checkpointer });
 }
