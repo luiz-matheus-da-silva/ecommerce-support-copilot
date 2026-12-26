@@ -23,6 +23,11 @@ jobs:
           # The embedding runtime would otherwise download GPU binaries on Linux.
           ONNXRUNTIME_NODE_INSTALL: skip
 
+      # Prisma's types only exist after this, and `npm ci` does not produce them
+      # for a workspace.
+      - name: Generate the Prisma client
+        run: npm run prisma:generate --workspace backend
+
       - name: Type-check (backend + frontend)
         run: npm run typecheck
 
