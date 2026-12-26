@@ -3,6 +3,7 @@ import { PrismaOrderRepository } from '../infrastructure/persistence/prisma/Pris
 import { PgVectorProductSearch } from '../infrastructure/persistence/prisma/PgVectorProductSearch.ts';
 import { LocalEmbeddingAdapter } from '../infrastructure/ai/LocalEmbeddingAdapter.ts';
 import { createLLM } from './llm.ts';
+import { config } from './config.ts';
 import { buildChatGraph } from '../application/features/chat/graph.ts';
 import { PrismaReturnRequestRepository } from '../infrastructure/persistence/prisma/PrismaReturnRequestRepository.ts';
 
@@ -14,4 +15,5 @@ export const graph = buildChatGraph({
   orders: new PrismaOrderRepository(prisma),
   products: new PgVectorProductSearch(prisma, new LocalEmbeddingAdapter()),
   returns: new PrismaReturnRequestRepository(prisma),
+  autoApproveLimitCents: config.returns.autoApproveLimitCents,
 });

@@ -6,6 +6,14 @@ import { z } from 'zod/v3';
 // of a request.
 const EnvSchema = z.object({
   PORT: z.string().default('3000'),
+  // Local only by default: the data explorer endpoints have no authentication.
+  HOST: z.string().default('127.0.0.1'),
+  CORS_ORIGIN: z.string().default('http://localhost:5173'),
+  RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(30),
+  // Empty keeps the staff endpoints closed.
+  STAFF_API_KEY: z.string().default('').refine((key) => !key || key.length >= 16, 'STAFF_API_KEY needs 16+ characters'),
+  // Returns of orders up to this total are approved without a person. 0: none.
+  RETURN_AUTO_APPROVE_LIMIT_CENTS: z.coerce.number().int().min(0).default(0),
   DATABASE_URL: z.string({ required_error: 'DATABASE_URL is not set' }),
   OPENROUTER_API_KEY: z.string({ required_error: 'OPENROUTER_API_KEY is not set' }),
   // Comma-separated, in priority order — OpenRouter tries the first model,
@@ -28,6 +36,13 @@ const env = EnvSchema.parse(process.env);
 
 export const config = {
   port: Number(env.PORT),
+  host: env.HOST,
+  http: {
+    corsOrigins: env.CORS_ORIGIN.split(',').map((origin) => origin.trim()),
+    rateLimitPerMinute: env.RATE_LIMIT_PER_MINUTE,
+    staffApiKey: env.STAFF_API_KEY,
+  },
+  returns: { autoApproveLimitCents: env.RETURN_AUTO_APPROVE_LIMIT_CENTS },
   databaseUrl: env.DATABASE_URL,
   llm: {
     apiKey: env.OPENROUTER_API_KEY,

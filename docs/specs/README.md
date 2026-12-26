@@ -39,6 +39,7 @@ No code for a sprint is written before its matching spec is at least
 | [03](./03-tool-calling.md) | Tool calling | [Sprint 03](../sprints/sprint-03-tool-calling.md) | ⚪ Implemented |
 | [04](./04-rag-catalog.md) | Catalog RAG | [Sprint 04](../sprints/sprint-04-rag-catalog.md) | ⚪ Implemented |
 | [05](./05-multi-agent.md) | Multi-agent | [Sprint 05](../sprints/sprint-05-multi-agent.md) | ⚪ Implemented |
+| [06](./06-human-in-the-loop.md) | Human-in-the-loop and security baseline | [Sprint 06](../sprints/sprint-06-human-in-the-loop.md) | ⚪ Implemented |
 
 ## Template
 

@@ -74,6 +74,8 @@ Unit tests pass, and one app run with faked model replies recorded a return
 against the real database. The E2E tests with a real LLM have **not** run:
 the OpenRouter free daily quota was used up.
 
+Update: the E2E tests later passed with the local Ollama model.
+
 ## Open questions
 
 - The return rules above.

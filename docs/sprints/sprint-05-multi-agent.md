@@ -1,6 +1,6 @@
 # Sprint 05 — Multi-agent
 
-**Status:** 🟡 E2E run pending
+**Status:** ✅ Done
 
 ## Problem
 
@@ -16,7 +16,7 @@ specialized subgraph, testable on its own.
 - [x] At least 2 specialized subgraphs (e.g. an orders subgraph, a returns
       subgraph)
 - [x] Each subgraph is testable in isolation, without depending on the others
-- [ ] E2E test covering at least two intents routed to different subgraphs (written, not yet run against a real LLM)
+- [ ] E2E test covering at least two intents routed to different subgraphs (run with the local Ollama model)
 
 ## Depends on
 

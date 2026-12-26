@@ -80,6 +80,8 @@ the tool description asks the LLM to name the kind of product.
 Unit and integration tests pass. The E2E tests with a real LLM have **not**
 run since this change: the OpenRouter free daily quota was used up.
 
+Update: the E2E tests later passed with the local Ollama model.
+
 ## References
 
 - [pgvector](https://github.com/pgvector/pgvector) — `<=>` is cosine distance

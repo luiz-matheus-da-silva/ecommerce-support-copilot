@@ -21,6 +21,7 @@ function submit() {
     <input
       v-model="text"
       type="text"
+      maxlength="1000"
       :placeholder="t('chat.placeholder')"
       :aria-label="t('chat.ariaMessage')"
       class="h-11 flex-1 rounded-xl bg-surface-sunken px-4 text-sm text-ink placeholder:text-ink-muted outline-none transition-shadow focus:ring-2 focus:ring-accent/40"

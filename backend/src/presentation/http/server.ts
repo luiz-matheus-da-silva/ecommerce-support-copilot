@@ -1,5 +1,8 @@
 import Fastify from 'fastify';
 import cors from '@fastify/cors';
+import rateLimit from '@fastify/rate-limit';
+import type { ReturnReviewService } from '../../application/features/returns/ReturnReviewService.ts';
+import { registerStaffReturnsRoute } from './routes/staffReturns.route.ts';
 import type { SendChatMessageUseCase } from '../../application/features/chat/use-cases/SendChatMessageUseCase.ts';
 import type { ListProductsUseCase } from '../../application/features/products/use-cases/ListProductsUseCase.ts';
 import type { ListCustomersUseCase } from '../../application/features/customers/use-cases/ListCustomersUseCase.ts';
@@ -15,22 +18,35 @@ export type ServerUseCases = {
   listProducts: ListProductsUseCase;
   listCustomers: ListCustomersUseCase;
   listOrders: ListOrdersUseCase;
+  returnReviews: ReturnReviewService;
+};
+
+export type ServerOptions = {
+  corsOrigins: string[];
+  rateLimitPerMinute: number;
+  staffApiKey: string;
 };
 
 // HTTP server factory: receives the use cases already built (injected by the
 // composition root in main/container.ts) and just wires routes on top of
 // them. Makes integration testing easier: the server can be created with
 // mocked use cases.
-export function createServer(useCases: ServerUseCases) {
+export function createServer(useCases: ServerUseCases, options: ServerOptions) {
   const app = Fastify({ logger: true });
 
-  app.register(cors, { origin: true });
+  app.register(cors, { origin: options.corsOrigins });
+  app.register(rateLimit, { global: false });
 
-  registerHealthRoute(app);
-  registerChatRoute(app, useCases.sendChatMessage);
-  registerProductsRoute(app, useCases.listProducts);
-  registerCustomersRoute(app, useCases.listCustomers);
-  registerOrdersRoute(app, useCases.listOrders);
+  // Registered as a plugin so it loads AFTER the rate limiter, which only
+  // sees routes declared once it is ready.
+  app.register(async (routes) => {
+    registerHealthRoute(routes);
+    registerChatRoute(routes, useCases.sendChatMessage, options.rateLimitPerMinute);
+    registerProductsRoute(routes, useCases.listProducts);
+    registerCustomersRoute(routes, useCases.listCustomers);
+    registerOrdersRoute(routes, useCases.listOrders);
+    registerStaffReturnsRoute(routes, useCases.returnReviews, options.staffApiKey);
+  });
 
   return app;
 }

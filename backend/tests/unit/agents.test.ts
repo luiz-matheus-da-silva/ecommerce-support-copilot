@@ -24,6 +24,8 @@ const order: Order = {
   createdAt: new Date('2026-01-10'),
 };
 
+const ACCESS = { orderNumber: 'ORD-000123', email: 'ana@example.com' };
+
 const call = (name: string, args: Record<string, unknown>) =>
   new AIMessage({ content: '', tool_calls: [{ id: `id-${name}`, name, args }] });
 
@@ -36,11 +38,14 @@ function scripted(...replies: AIMessage[]) {
 
 function ports(found: Order = order, existing: ReturnRequest | null = null) {
   return {
-    orders: { findByNumber: vi.fn().mockResolvedValue(found) },
+    orders: { findForCustomer: vi.fn().mockResolvedValue(found) },
     products: { search: vi.fn().mockResolvedValue([]) },
     returns: {
       findByOrderNumber: vi.fn().mockResolvedValue(existing),
-      create: vi.fn().mockResolvedValue({ status: 'pending' }),
+      create: vi.fn().mockResolvedValue({ id: 'return-1', status: 'pending' }),
+      findById: vi.fn(),
+      listPending: vi.fn(),
+      decide: vi.fn().mockResolvedValue(true),
     },
   };
 }
@@ -74,13 +79,13 @@ describe('supervisor', () => {
 
 describe('specialists, each on its own', () => {
   it('orders only offers the order lookup', async () => {
-    const { llm, invokeWithTools } = scripted(call('get_order_status', { orderNumber: 'ORD-000123' }), new AIMessage('ok'));
+    const { llm, invokeWithTools } = scripted(call('get_order_status', ACCESS), new AIMessage('ok'));
     const p = ports();
 
-    await createOrdersAgent(llm, p.orders).invoke({ messages: [new HumanMessage('status?')] });
+    await createOrdersAgent(llm, p.orders, p.returns).invoke({ messages: [new HumanMessage('status?')] });
 
     expect(offered(invokeWithTools)).toEqual(['get_order_status']);
-    expect(p.orders.findByNumber).toHaveBeenCalledWith('ORD-000123');
+    expect(p.orders.findForCustomer).toHaveBeenCalledWith('ORD-000123', 'ana@example.com');
   });
 
   it('catalog only offers the product search', async () => {
@@ -93,12 +98,12 @@ describe('specialists, each on its own', () => {
     expect(p.products.search).toHaveBeenCalledWith('keyboard', 5);
   });
 
-  async function requestReturn(p: ReturnType<typeof ports>) {
+  async function requestReturn(p: ReturnType<typeof ports>, autoApproveLimitCents = 0) {
     const { llm } = scripted(
-      call('request_return', { orderNumber: 'ORD-000123', reason: 'arrived broken' }),
+      call('request_return', { ...ACCESS, reason: 'arrived broken' }),
       new AIMessage('ok'),
     );
-    const result = await createReturnsAgent(llm, p.orders, p.returns).invoke({
+    const result = await createReturnsAgent(llm, p.orders, p.returns, autoApproveLimitCents).invoke({
       messages: [new HumanMessage('return ORD-000123, it arrived broken')],
     });
     return toolResult(result.messages);
@@ -120,6 +125,32 @@ describe('specialists, each on its own', () => {
       expect(p.returns.create).not.toHaveBeenCalled();
     },
   );
+
+  it('returns leaves the decision to a person by default', async () => {
+    const p = ports();
+
+    await requestReturn(p);
+
+    expect(p.returns.decide).not.toHaveBeenCalled();
+  });
+
+  it('returns auto-approves only up to the configured limit', async () => {
+    const within = ports();
+    const above = ports();
+
+    expect(await requestReturn(within, order.totalCents)).toMatchObject({ status: 'approved' });
+    expect(await requestReturn(above, order.totalCents - 1)).toMatchObject({ status: 'pending' });
+    expect(within.returns.decide).toHaveBeenCalledWith('return-1', 'approved');
+    expect(above.returns.decide).not.toHaveBeenCalled();
+  });
+
+  it('returns refuses an order the email does not own', async () => {
+    const p = ports();
+    p.orders.findForCustomer.mockResolvedValue(null);
+
+    expect(await requestReturn(p)).toMatchObject({ registered: false });
+    expect(p.returns.create).not.toHaveBeenCalled();
+  });
 
   it('returns does not register the same order twice', async () => {
     const p = ports(order, { status: 'pending' } as ReturnRequest);

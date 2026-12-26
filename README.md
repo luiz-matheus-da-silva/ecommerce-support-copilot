@@ -110,7 +110,7 @@ without touching `domain/` or `application/features/chat/*`.
   (Prisma, an in-memory mock for tests, a future external API) can replace
   another without breaking `get_order_status`.
 - **I — Interface Segregation**: `OrderRepositoryPort` used to have two
-  methods for two unrelated consumers (`findByNumber` for chat,
+  methods for two unrelated consumers (a lookup by number for chat,
   `listPaginated` for the orders listing) — split into `OrderLookupPort`
   and `OrderListingPort` when the backend was reorganized into feature
   folders, each with only the one method its actual consumer needs.
@@ -191,7 +191,8 @@ this same catalog).
 | RF06 | The system can decide to call tools to fetch data | ✅ Phase 3 |
 | RF07 | The customer can ask questions about the catalog | ✅ Phase 4 |
 | RF08 | The customer can request a return/refund | ✅ Phase 5 (request only, a person decides) |
-| RF09 | Serious complaints or high-value refunds require human approval | ⏳ Phase 6 |
+| RF09 | Serious complaints or high-value refunds require human approval | 🟡 Phase 6 (returns above a limit; complaints not covered) |
+| RF11 | Order data is shown only with the order number and the purchase email | ✅ Phase 6 |
 | RF10 | Every generated reply goes through a safety/content check before being sent | ⏳ Phase 7 |
 
 ## Non-functional requirements
@@ -203,6 +204,24 @@ this same catalog).
 | RNF03 | Any LLM provider or database must be swappable without changing `domain/` or `application/features/*` (see the ports) |
 | RNF04 | Real E2E tests (no LLM mocks), to validate prompt + schema + graph together |
 | RNF05 | The frontend only consumes the backend's HTTP API — no direct LLM or database call from the frontend |
+
+## Security
+
+Baseline from the OWASP 2026 LLM and agentic lists, see
+[Spec 06](docs/specs/06-human-in-the-loop.md): ownership checked in the query,
+returns decided by a person, input and rate limits, staff key, restricted CORS.
+
+**Not covered:** there is no customer login, and `GET /customers`, `/products`
+and `/orders` (data explorer) are unauthenticated and list every customer's
+email. Keep the API on `127.0.0.1` until that is solved.
+
+Approving or rejecting a return (needs `STAFF_API_KEY` in `backend/.env`):
+
+```bash
+curl -H "Authorization: Bearer $STAFF_API_KEY" localhost:3000/staff/returns
+curl -X POST -H "Authorization: Bearer $STAFF_API_KEY" -H 'Content-Type: application/json' \
+  -d '{"decision":"approved"}' localhost:3000/staff/returns/<id>/decision
+```
 
 ## Roadmap — "the path" to the next concepts
 
@@ -221,7 +240,7 @@ each one depends on the previous one making sense first.
   search, to answer catalog questions
 - [x] **Phase 5 — Multi-agent**: each intent (orders, returns, catalog)
   becomes a specialized subgraph, orchestrated by a "supervisor" node
-- [ ] **Phase 6 — Human-in-the-loop**: LangGraph's `interrupt()` pauses the
+- [x] **Phase 6 — Human-in-the-loop**: LangGraph's `interrupt()` pauses the
   flow on serious complaints/high-value refunds, waiting for human approval
 - [ ] **Phase 7 — Output guardrails**: a final node that validates the LLM's
   reply before sending it (sensitive data leaks, tone, improper promises)

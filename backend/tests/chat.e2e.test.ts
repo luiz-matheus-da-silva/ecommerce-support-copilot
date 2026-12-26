@@ -14,14 +14,17 @@ import { checkpointer, setupCheckpointer } from '../src/infrastructure/persisten
 describe('Chat - tool calling and memory (E2E)', async () => {
   const app = buildApp();
   let existingOrderNumber = '';
-  let existingOrderStatus = '';
+  let ownerEmail = '';
+  // What a customer says: order data now needs the purchase email (Spec 06).
+  const statusQuestion = () =>
+    `What is the status of order ${existingOrderNumber}? My email is ${ownerEmail}.`;
 
   before(async () => {
     await setupCheckpointer();
-    const anyOrder = await prisma.order.findFirst();
+    const anyOrder = await prisma.order.findFirst({ include: { customer: true } });
     assert.ok(anyOrder, 'Run `npm run db:seed` before running the E2E tests');
     existingOrderNumber = anyOrder!.number;
-    existingOrderStatus = anyOrder!.status;
+    ownerEmail = anyOrder!.customer.email;
   });
 
   it('returns the status of an existing order', async () => {
@@ -29,7 +32,7 @@ describe('Chat - tool calling and memory (E2E)', async () => {
     const response = await app.inject({
       method: 'POST',
       url: '/chat',
-      payload: { question: `What is the status of order ${existingOrderNumber}?`, sessionId },
+      payload: { question: statusQuestion(), sessionId },
     });
 
     assert.equal(response.statusCode, 200);
@@ -41,7 +44,7 @@ describe('Chat - tool calling and memory (E2E)', async () => {
     const response = await app.inject({
       method: 'POST',
       url: '/chat',
-      payload: { question: 'What is the status of order ORD-999999?', sessionId },
+      payload: { question: `What is the status of order ORD-999999? My email is ${ownerEmail}.`, sessionId },
     });
 
     assert.equal(response.statusCode, 200);
@@ -55,28 +58,24 @@ describe('Chat - tool calling and memory (E2E)', async () => {
     const first = await app.inject({
       method: 'POST',
       url: '/chat',
-      payload: { question: `What is the status of order ${existingOrderNumber}?`, sessionId },
+      payload: { question: statusQuestion(), sessionId },
     });
     assert.equal(first.statusCode, 200);
 
-    // Follow-up with NO order number of its own — only works if the graph
+    // Follow-up that does NOT say the number — only works if the graph
     // actually restored the first message from the checkpointer.
     const second = await app.inject({
       method: 'POST',
       url: '/chat',
-      payload: { question: 'and when will it arrive?', sessionId },
+      payload: { question: 'Can you repeat the order number we are talking about?', sessionId },
     });
 
     assert.equal(second.statusCode, 200);
     const body = JSON.parse(second.body);
     assert.ok(body.reply.length > 0);
-    // The reply should still be about the SAME order, not a generic
-    // "give me your order number" (which is what happens when context was lost).
-    // Naming the order or its real status both prove it: models don't always
-    // repeat the number.
-    const reply = body.reply.toLowerCase();
+    // Without the earlier turn there is no number it could give.
     assert.ok(
-      reply.includes(existingOrderNumber.toLowerCase()) || reply.includes(existingOrderStatus),
+      body.reply.toLowerCase().includes(existingOrderNumber.toLowerCase()),
       `expected the follow-up reply to mention ${existingOrderNumber}, got: "${body.reply}"`,
     );
   });
@@ -88,7 +87,7 @@ describe('Chat - tool calling and memory (E2E)', async () => {
     await app.inject({
       method: 'POST',
       url: '/chat',
-      payload: { question: `What is the status of order ${existingOrderNumber}?`, sessionId: sessionA },
+      payload: { question: statusQuestion(), sessionId: sessionA },
     });
 
     // Brand-new session, same follow-up — there is nothing to recall here.
@@ -147,7 +146,7 @@ describe('Chat - tool calling and memory (E2E)', async () => {
   it('routes two questions of one session to different subgraphs', async () => {
     const sessionId = randomUUID();
 
-    await ask(`What is the status of order ${existingOrderNumber}?`, sessionId);
+    await ask(statusQuestion(), sessionId);
     assert.equal(await domainOf(sessionId), 'orders');
 
     await ask('Do you sell mechanical keyboards?', sessionId);
@@ -155,24 +154,51 @@ describe('Chat - tool calling and memory (E2E)', async () => {
   });
 
   it('records a return request for a delivered order', async () => {
-    const order = await prisma.order.findFirst({ where: { status: 'delivered', returnRequest: null } });
+    const order = await prisma.order.findFirst({
+      where: { status: 'delivered', returnRequest: null },
+      include: { customer: true },
+    });
     assert.ok(order, 'No delivered order without a return request: run `npm run db:seed`');
     const sessionId = randomUUID();
 
     try {
-      await ask(`I want to return order ${order.number}, it arrived broken.`, sessionId);
+      await ask(`I want to return order ${order.number}, it arrived broken. My email is ${order.customer.email}.`, sessionId);
 
       assert.equal(await domainOf(sessionId), 'returns');
-      assert.equal((await prisma.returnRequest.findUnique({ where: { orderId: order.id } }))?.status, 'pending');
+      const request = await prisma.returnRequest.findUniqueOrThrow({ where: { orderId: order.id } });
+      assert.equal(request.status, 'pending');
+      // The human review was opened after the turn, and is waiting.
+      const review = await checkpointer.getTuple({ configurable: { thread_id: `return-review-${request.id}` } });
+      assert.ok(review?.pendingWrites?.some(([, channel]) => channel === '__interrupt__'));
     } finally {
+      const request = await prisma.returnRequest.findUnique({ where: { orderId: order.id } });
+      if (request) await checkpointer.deleteThread(`return-review-${request.id}`);
       await prisma.returnRequest.deleteMany({ where: { orderId: order.id } });
     }
+  });
+
+  // Spec 06: knowing the order number is not enough.
+  it('shows nothing about an order to someone with the wrong email', async () => {
+    const sessionId = randomUUID();
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/chat',
+      payload: { question: `Status of order ${existingOrderNumber}? My email is intruder@example.com.`, sessionId },
+    });
+
+    const saved = await checkpointer.getTuple({ configurable: { thread_id: sessionId } });
+    const results = ((saved?.checkpoint.channel_values.messages ?? []) as BaseMessage[])
+      .filter((message) => message.getType() === 'tool')
+      .map((message) => JSON.parse(message.text) as { found: boolean });
+    assert.ok(results.length > 0 && results.every((result) => result.found === false));
+    assert.ok(!response.json().reply.includes('R$'), `leaked order data: ${response.json().reply}`);
   });
 
   it('calls a different tool per question in one conversation', async () => {
     const sessionId = randomUUID();
 
-    await ask(`What is the status of order ${existingOrderNumber}?`, sessionId);
+    await ask(statusQuestion(), sessionId);
     assert.deepEqual([...new Set(await toolsUsed(sessionId))], ['get_order_status']);
 
     await ask('Do you have bluetooth headphones?', sessionId);

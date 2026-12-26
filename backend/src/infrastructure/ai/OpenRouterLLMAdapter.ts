@@ -42,6 +42,7 @@ export class OpenRouterLLMAdapter implements LLMPort, ToolCallingPort {
       // The client's default (6 retries with backoff) would keep a customer
       // waiting before the local fallback gets a chance.
       maxRetries: 1,
+      maxTokens: 1_000,
       timeout: 30_000,
       configuration: {
         baseURL: 'https://openrouter.ai/api/v1',

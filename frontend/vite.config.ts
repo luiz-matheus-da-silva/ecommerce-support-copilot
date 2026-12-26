@@ -8,7 +8,7 @@ export default defineConfig({
     // Avoids CORS in dev: the frontend calls /api/chat and Vite proxies it to the backend.
     proxy: {
       '/api': {
-        target: 'http://localhost:3000',
+        target: 'http://127.0.0.1:3000',
         rewrite: (path) => path.replace(/^\/api/, ''),
       },
     },

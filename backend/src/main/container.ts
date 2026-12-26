@@ -6,6 +6,8 @@ import { LocalEmbeddingAdapter } from '../infrastructure/ai/LocalEmbeddingAdapte
 import { PrismaProductRepository } from '../infrastructure/persistence/prisma/PrismaProductRepository.ts';
 import { PrismaCustomerRepository } from '../infrastructure/persistence/prisma/PrismaCustomerRepository.ts';
 import { createLLM } from './llm.ts';
+import { config } from './config.ts';
+import { ReturnReviewService } from '../application/features/returns/ReturnReviewService.ts';
 import { buildChatGraph } from '../application/features/chat/graph.ts';
 import { PrismaReturnRequestRepository } from '../infrastructure/persistence/prisma/PrismaReturnRequestRepository.ts';
 import { SendChatMessageUseCase } from '../application/features/chat/use-cases/SendChatMessageUseCase.ts';
@@ -26,17 +28,27 @@ export function buildApp() {
   const customerRepository = new PrismaCustomerRepository(prisma);
   const productSearch = new PgVectorProductSearch(prisma, new LocalEmbeddingAdapter());
 
+  const returnRepository = new PrismaReturnRequestRepository(prisma);
+  const returnReviews = new ReturnReviewService(returnRepository, checkpointer);
+
   const graph = buildChatGraph(
-    { llm, orders: orderRepository, products: productSearch, returns: new PrismaReturnRequestRepository(prisma) },
+    {
+      llm,
+      orders: orderRepository,
+      products: productSearch,
+      returns: returnRepository,
+      autoApproveLimitCents: config.returns.autoApproveLimitCents,
+    },
     checkpointer,
   );
 
   const app = createServer({
-    sendChatMessage: new SendChatMessageUseCase(graph),
+    sendChatMessage: new SendChatMessageUseCase(graph, () => returnReviews.openPendingReviews()),
+    returnReviews,
     listProducts: new ListProductsUseCase(productRepository),
     listCustomers: new ListCustomersUseCase(customerRepository),
     listOrders: new ListOrdersUseCase(orderRepository),
-  });
+  }, config.http);
 
   return app;
 }

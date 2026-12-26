@@ -23,6 +23,7 @@
   },
   "dependencies": {
     "@fastify/cors": "^10.1.0",
+    "@fastify/rate-limit": "^10.3.0",
     "@huggingface/transformers": "^4.3.2",
     "@langchain/core": "^1.1.19",
     "@langchain/langgraph": "^1.1.3",

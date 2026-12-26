@@ -14,7 +14,12 @@ import type { z } from 'zod';
 // Parses `input` against `schema`; on failure, sends a 400 with the Zod
 // issues and returns `undefined` — the caller checks for that and returns
 // early, same shape as every other early-exit in this codebase.
-export function parseOrReject<T>(schema: z.ZodSchema<T>, input: unknown, reply: FastifyReply): T | undefined {
+export function parseOrReject<T>(
+  // Input type left open, so schemas that transform their input fit too.
+  schema: z.ZodType<T, z.ZodTypeDef, unknown>,
+  input: unknown,
+  reply: FastifyReply,
+): T | undefined {
   const result = schema.safeParse(input);
   if (!result.success) {
     reply.status(400).send({ error: 'Invalid request', issues: result.error.issues });

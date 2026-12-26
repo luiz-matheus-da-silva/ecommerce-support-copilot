@@ -24,6 +24,7 @@ export class OllamaLLMAdapter implements ToolCallingPort {
       numCtx: config.numCtx,
       // Reasoning would multiply the response time on a laptop GPU.
       think: false,
+      numPredict: 1_000,
     });
   }
 

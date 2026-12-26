@@ -6,7 +6,7 @@ import { createCatalogAgent, createGeneralAgent, createOrdersAgent, createReturn
 import type { ToolCallingPort } from './ports/ToolCallingPort.ts';
 import type { OrderLookupPort } from './ports/OrderLookupPort.ts';
 import type { ProductSearchPort } from './ports/ProductSearchPort.ts';
-import type { ReturnRequestPort } from './ports/ReturnRequestPort.ts';
+import type { ReturnRequestPort } from '../returns/ports/ReturnRequestPort.ts';
 
 export type { ChatState };
 
@@ -15,6 +15,7 @@ export type ChatPorts = {
   orders: OrderLookupPort;
   products: ProductSearchPort;
   returns: ReturnRequestPort;
+  autoApproveLimitCents?: number;
 };
 
 const routeToSpecialist = (state: ChatState): Domain => state.domain ?? 'general';
@@ -22,12 +23,14 @@ const routeToSpecialist = (state: ChatState): Domain => state.domain ?? 'general
 // This function only receives PORTS (interfaces), never concrete Prisma or
 // OpenRouter classes. The composition root (main/container.ts) decides the
 // concrete implementation.
-export function buildChatGraph({ llm, orders, products, returns }: ChatPorts, checkpointer?: BaseCheckpointSaver) {
+export function buildChatGraph(ports: ChatPorts, checkpointer?: BaseCheckpointSaver) {
+  const { llm, orders, products, returns, autoApproveLimitCents } = ports;
+
   const workflow = new StateGraph({ stateSchema: ChatStateAnnotation })
     .addNode('supervisor', createSupervisorNode(llm))
-    .addNode('orders', createOrdersAgent(llm, orders))
+    .addNode('orders', createOrdersAgent(llm, orders, returns))
     .addNode('catalog', createCatalogAgent(llm, products))
-    .addNode('returns', createReturnsAgent(llm, orders, returns))
+    .addNode('returns', createReturnsAgent(llm, orders, returns, autoApproveLimitCents))
     .addNode('general', createGeneralAgent(llm))
     .addEdge(START, 'supervisor')
     .addConditionalEdges('supervisor', routeToSpecialist, [...DOMAINS])

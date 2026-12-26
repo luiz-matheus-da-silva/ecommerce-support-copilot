@@ -1,6 +1,7 @@
 import { AIMessage, type BaseMessage } from '@langchain/core/messages';
 import type { StructuredToolInterface } from '@langchain/core/tools';
 
+import { recentMessages } from './recentMessages.ts';
 import { getFallbackReply } from '../prompts/v1/agent.ts';
 import type { ToolCallingPort } from '../ports/ToolCallingPort.ts';
 import type { ChatState } from '../state.ts';
@@ -24,7 +25,7 @@ export function createAgentNode(
     console.log('🤖 Agent thinking...');
 
     try {
-      const response = await llm.invokeWithTools(getPrompt(state.locale), state.messages, tools);
+      const response = await llm.invokeWithTools(getPrompt(state.locale), recentMessages(state.messages), tools);
 
       // Replace the whole message, never just stop the graph: a saved
       // tool_calls message with no tool result would break every later turn

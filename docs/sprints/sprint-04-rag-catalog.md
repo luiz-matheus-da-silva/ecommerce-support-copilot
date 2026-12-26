@@ -1,6 +1,6 @@
 # Sprint 04 — Catalog RAG
 
-**Status:** 🟡 E2E run pending
+**Status:** ✅ Done
 
 ## Problem
 
@@ -20,7 +20,7 @@ questions.
       Retrieval-Augmented Generation), through the `search_products` tool
       rather than a new graph node (see Spec 04)
 - [ ] E2E test with a natural-language catalog question returning the
-      correct product (written, not yet run against a real LLM)
+      correct product (run with the local Ollama model)
 
 ## Depends on
 

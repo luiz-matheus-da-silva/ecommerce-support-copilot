@@ -1,6 +1,6 @@
 # Sprint 06 — Human-in-the-loop
 
-**Status:** 🔜 Planned
+**Status:** ✅ Done
 
 ## Problem
 
@@ -11,12 +11,12 @@ out.
 
 ## Expected delivery
 
-- [ ] LangGraph's `interrupt()` used to pause the flow on sensitive cases
+- [x] LangGraph's `interrupt()` used to pause the flow on sensitive cases
       (e.g. a refund above a configurable value)
-- [ ] A mechanism for a person to resume the flow (approve or reject)
-- [ ] An objective, configurable rule for what counts as a "sensitive case" —
+- [x] A mechanism for a person to resume the flow (approve or reject)
+- [x] An objective, configurable rule for what counts as a "sensitive case" —
       the LLM never decides this alone
-- [ ] E2E test simulating both paths: approval and rejection
+- [x] E2E test simulating both paths: approval and rejection
 
 ## Depends on
 

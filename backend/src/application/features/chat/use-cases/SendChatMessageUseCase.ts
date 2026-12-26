@@ -6,7 +6,7 @@ type CompiledChatGraph = {
   invoke: (
     input: { messages: HumanMessage[]; locale?: string },
     config: InvokeConfig,
-  ) => Promise<{ messages: { text: string }[] }>;
+  ) => Promise<{ messages: { text: string; name?: string; getType(): string }[] }>;
 };
 
 // Use case: the application's "entry port" for this feature. The
@@ -18,8 +18,13 @@ type CompiledChatGraph = {
 export class SendChatMessageUseCase {
   private readonly graph: CompiledChatGraph;
 
-  constructor(graph: CompiledChatGraph) {
+  private readonly onReturnRequested: () => Promise<void>;
+
+  // `onReturnRequested` runs after the graph has finished, never inside it:
+  // the human review pauses, and that must not pause the customer's chat.
+  constructor(graph: CompiledChatGraph, onReturnRequested: () => Promise<void> = async () => {}) {
     this.graph = graph;
+    this.onReturnRequested = onReturnRequested;
   }
 
   async execute(question: string, sessionId: string, locale?: string): Promise<{ reply: string }> {
@@ -33,6 +38,13 @@ export class SendChatMessageUseCase {
       // and two different sessionIds never see each other's state.
       { configurable: { thread_id: sessionId } },
     );
+
+    const thisTurn = result.messages.slice(result.messages.findLastIndex((m) => m.getType() === 'human') + 1);
+    if (thisTurn.some((message) => message.name === 'request_return')) {
+      // The request is already saved. A failure here is retried when staff
+      // decides, so it must not cost the customer the reply.
+      await this.onReturnRequested().catch((error) => console.error('❌ Could not open the review:', error));
+    }
 
     const lastMessage = result.messages.at(-1);
     return { reply: lastMessage?.text ?? 'I was not able to generate a reply.' };
