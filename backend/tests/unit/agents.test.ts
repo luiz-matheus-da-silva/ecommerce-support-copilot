@@ -24,7 +24,7 @@ const order: Order = {
   createdAt: new Date('2026-01-10'),
 };
 
-const ACCESS = { orderNumber: 'ORD-000123', email: 'ana@example.com' };
+const ACCESS = { orderNumber: 'ORD-000123' };
 
 const call = (name: string, args: Record<string, unknown>) =>
   new AIMessage({ content: '', tool_calls: [{ id: `id-${name}`, name, args }] });
@@ -38,7 +38,7 @@ function scripted(...replies: AIMessage[]) {
 
 function ports(found: Order = order, existing: ReturnRequest | null = null) {
   return {
-    orders: { findForCustomer: vi.fn().mockResolvedValue(found) },
+    orders: { findByNumber: vi.fn().mockResolvedValue(found) },
     products: { search: vi.fn().mockResolvedValue([]) },
     returns: {
       findByOrderNumber: vi.fn().mockResolvedValue(existing),
@@ -85,7 +85,7 @@ describe('specialists, each on its own', () => {
     await createOrdersAgent(llm, p.orders, p.returns).invoke({ messages: [new HumanMessage('status?')] });
 
     expect(offered(invokeWithTools)).toEqual(['get_order_status']);
-    expect(p.orders.findForCustomer).toHaveBeenCalledWith('ORD-000123', 'ana@example.com');
+    expect(p.orders.findByNumber).toHaveBeenCalledWith('ORD-000123');
   });
 
   it('catalog only offers the product search', async () => {
@@ -142,14 +142,6 @@ describe('specialists, each on its own', () => {
     expect(await requestReturn(above, order.totalCents - 1)).toMatchObject({ status: 'pending' });
     expect(within.returns.decide).toHaveBeenCalledWith('return-1', 'approved');
     expect(above.returns.decide).not.toHaveBeenCalled();
-  });
-
-  it('returns refuses an order the email does not own', async () => {
-    const p = ports();
-    p.orders.findForCustomer.mockResolvedValue(null);
-
-    expect(await requestReturn(p)).toMatchObject({ registered: false });
-    expect(p.returns.create).not.toHaveBeenCalled();
   });
 
   it('returns does not register the same order twice', async () => {

@@ -4,7 +4,6 @@ import { z } from 'zod/v3';
 import { canRequestReturn, requiresHumanApproval } from '../../../../domain/entities/ReturnRequest.ts';
 import type { OrderLookupPort } from '../ports/OrderLookupPort.ts';
 import type { ReturnRequestPort } from '../../returns/ports/ReturnRequestPort.ts';
-import { ORDER_NOT_FOUND, orderAccessShape } from './orderAccess.ts';
 
 export function createRequestReturnTool(
   orders: OrderLookupPort,
@@ -12,9 +11,9 @@ export function createRequestReturnTool(
   autoApproveLimitCents: number,
 ) {
   return tool(
-    async ({ orderNumber, email, reason }) => {
-      const order = await orders.findForCustomer(orderNumber, email);
-      if (!order) return JSON.stringify({ registered: false, problem: ORDER_NOT_FOUND });
+    async ({ orderNumber, reason }) => {
+      const order = await orders.findByNumber(orderNumber);
+      if (!order) return JSON.stringify({ registered: false, problem: 'order not found' });
 
       const existing = await returns.findByOrderNumber(order.number);
       if (existing) {
@@ -41,10 +40,10 @@ export function createRequestReturnTool(
     {
       name: 'request_return',
       description:
-        'Register a return request for one order. It refunds nothing. Needs the order number, the purchase email ' +
+        'Register a return request for one order. It refunds nothing. Needs the order number ' +
         'and the reason. Call it only when the customer asked to return the order and said why.',
       schema: z.object({
-        ...orderAccessShape,
+        orderNumber: z.string().trim().min(1).max(20).describe('Order number, e.g. ORD-000123'),
         reason: z.string().trim().min(3).max(500).describe("Why the customer wants to return it, in the customer's words"),
       }),
     },

@@ -17,7 +17,7 @@ export class ListCustomersUseCase {
     const limit = Math.min(Math.max(params.limit ?? DEFAULT_LIMIT, 1), MAX_LIMIT);
     const page = await this.repository.listPaginated({ cursor: params.cursor, limit });
 
-    // Full emails never leave the backend: they are what unlocks an order.
+    // Full emails never leave the backend.
     return { ...page, items: page.items.map((customer) => ({ ...customer, email: maskEmail(customer.email) })) };
   }
 }

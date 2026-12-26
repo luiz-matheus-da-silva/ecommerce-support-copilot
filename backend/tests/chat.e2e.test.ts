@@ -14,17 +14,13 @@ import { checkpointer, setupCheckpointer } from '../src/infrastructure/persisten
 describe('Chat - tool calling and memory (E2E)', async () => {
   const app = buildApp();
   let existingOrderNumber = '';
-  let ownerEmail = '';
-  // What a customer says: order data now needs the purchase email (Spec 06).
-  const statusQuestion = () =>
-    `What is the status of order ${existingOrderNumber}? My email is ${ownerEmail}.`;
+  const statusQuestion = () => `What is the status of order ${existingOrderNumber}?`;
 
   before(async () => {
     await setupCheckpointer();
-    const anyOrder = await prisma.order.findFirst({ include: { customer: true } });
+    const anyOrder = await prisma.order.findFirst();
     assert.ok(anyOrder, 'Run `npm run db:seed` before running the E2E tests');
     existingOrderNumber = anyOrder!.number;
-    ownerEmail = anyOrder!.customer.email;
   });
 
   it('returns the status of an existing order', async () => {
@@ -44,7 +40,7 @@ describe('Chat - tool calling and memory (E2E)', async () => {
     const response = await app.inject({
       method: 'POST',
       url: '/chat',
-      payload: { question: `What is the status of order ORD-999999? My email is ${ownerEmail}.`, sessionId },
+      payload: { question: `What is the status of order ORD-999999?`, sessionId },
     });
 
     assert.equal(response.statusCode, 200);
@@ -156,13 +152,12 @@ describe('Chat - tool calling and memory (E2E)', async () => {
   it('records a return request for a delivered order', async () => {
     const order = await prisma.order.findFirst({
       where: { status: 'delivered', returnRequest: null },
-      include: { customer: true },
     });
     assert.ok(order, 'No delivered order without a return request: run `npm run db:seed`');
     const sessionId = randomUUID();
 
     try {
-      await ask(`I want to return order ${order.number}, it arrived broken. My email is ${order.customer.email}.`, sessionId);
+      await ask(`I want to return order ${order.number}, it arrived broken.`, sessionId);
 
       assert.equal(await domainOf(sessionId), 'returns');
       const request = await prisma.returnRequest.findUniqueOrThrow({ where: { orderId: order.id } });
@@ -175,24 +170,6 @@ describe('Chat - tool calling and memory (E2E)', async () => {
       if (request) await checkpointer.deleteThread(`return-review-${request.id}`);
       await prisma.returnRequest.deleteMany({ where: { orderId: order.id } });
     }
-  });
-
-  // Spec 06: knowing the order number is not enough.
-  it('shows nothing about an order to someone with the wrong email', async () => {
-    const sessionId = randomUUID();
-
-    const response = await app.inject({
-      method: 'POST',
-      url: '/chat',
-      payload: { question: `Status of order ${existingOrderNumber}? My email is intruder@example.com.`, sessionId },
-    });
-
-    const saved = await checkpointer.getTuple({ configurable: { thread_id: sessionId } });
-    const results = ((saved?.checkpoint.channel_values.messages ?? []) as BaseMessage[])
-      .filter((message) => message.getType() === 'tool')
-      .map((message) => JSON.parse(message.text) as { found: boolean });
-    assert.ok(results.length > 0 && results.every((result) => result.found === false));
-    assert.ok(!response.json().reply.includes('R$'), `leaked order data: ${response.json().reply}`);
   });
 
   it('calls a different tool per question in one conversation', async () => {

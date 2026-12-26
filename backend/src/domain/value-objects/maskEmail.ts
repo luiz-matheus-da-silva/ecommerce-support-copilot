@@ -1,5 +1,5 @@
 // "ana.souza@example.com" -> "an***@example.com": enough to recognise it, not
-// enough to use it (the email is what unlocks an order, see Spec 06).
+// enough to use it.
 export function maskEmail(email: string): string {
   const at = email.lastIndexOf('@');
   if (at < 1) return '***';

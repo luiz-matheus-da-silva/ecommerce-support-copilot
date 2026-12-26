@@ -192,7 +192,7 @@ this same catalog).
 | RF07 | The customer can ask questions about the catalog | ✅ Phase 4 |
 | RF08 | The customer can request a return/refund | ✅ Phase 5 (request only, a person decides) |
 | RF09 | Serious complaints or high-value refunds require human approval | 🟡 Phase 6 (returns above a limit; complaints not covered) |
-| RF11 | Order data is shown only with the order number and the purchase email | ✅ Phase 6 |
+| RF11 | Customer emails are masked in the data explorer and in chat replies | ✅ Phase 6 |
 | RF10 | Every generated reply goes through a safety/content check before being sent | ⏳ Phase 7 |
 
 ## Non-functional requirements
@@ -208,13 +208,12 @@ this same catalog).
 ## Security
 
 Baseline from the OWASP 2026 LLM and agentic lists, see
-[Spec 06](docs/specs/06-human-in-the-loop.md): ownership checked in the query,
-returns decided by a person, input and rate limits, staff key, restricted CORS.
+[Spec 06](docs/specs/06-human-in-the-loop.md): returns decided by a person, input and rate limits, staff key, restricted CORS.
 
-**Not covered:** there is no customer login, and `GET /customers`, `/products`
-and `/orders` (data explorer) are unauthenticated. Emails are masked there and in
-chat replies, but names, phones and orders are visible: fine for a study project
-with fake data, not for real customers.
+**Not covered, on purpose (study project with fake data):** there is no customer
+login, so anyone with an order number can see the order and request its return.
+`GET /customers`, `/products` and `/orders` (data explorer) are unauthenticated
+too. None of this is acceptable with real customers.
 
 Approving or rejecting a return (needs `STAFF_API_KEY` in `backend/.env`):
 

@@ -17,13 +17,13 @@ const order: Order = {
   createdAt: new Date('2026-01-10'),
 };
 
-const ACCESS = { orderNumber: 'ORD-000123', email: 'ana@example.com' };
+const ACCESS = { orderNumber: 'ORD-000123' };
 
 function setup(found: Order | null = order) {
-  const findForCustomer = vi.fn().mockResolvedValue(found);
+  const findByNumber = vi.fn().mockResolvedValue(found);
   const search = vi.fn().mockResolvedValue([]);
   const node = createToolsNode([
-    createGetOrderStatusTool({ findForCustomer }, { findByOrderNumber: vi.fn().mockResolvedValue(null) } as never),
+    createGetOrderStatusTool({ findByNumber }, { findByOrderNumber: vi.fn().mockResolvedValue(null) } as never),
     createSearchProductsTool({ search }),
   ]);
 
@@ -33,16 +33,16 @@ function setup(found: Order | null = order) {
     return result.messages![0] as ToolMessage;
   }
 
-  return { run, findForCustomer, search };
+  return { run, findByNumber, search };
 }
 
 describe('toolsNode', () => {
   it('runs get_order_status against the order port, without exposing customer data', async () => {
-    const { run, findForCustomer, search } = setup();
+    const { run, findByNumber, search } = setup();
 
     const reply = await run('get_order_status', ACCESS);
 
-    expect(findForCustomer).toHaveBeenCalledWith('ORD-000123', 'ana@example.com');
+    expect(findByNumber).toHaveBeenCalledWith('ORD-000123');
     expect(search).not.toHaveBeenCalled();
     expect(reply.tool_call_id).toBe('call-1');
     expect(reply.text).toContain('shipped');
@@ -51,12 +51,12 @@ describe('toolsNode', () => {
   });
 
   it('runs search_products against the product port', async () => {
-    const { run, findForCustomer, search } = setup();
+    const { run, findByNumber, search } = setup();
 
     await run('search_products', { query: 'fone' });
 
     expect(search).toHaveBeenCalledWith('fone', 5);
-    expect(findForCustomer).not.toHaveBeenCalled();
+    expect(findByNumber).not.toHaveBeenCalled();
   });
 
   it('reports an order that does not exist', async () => {
@@ -64,23 +64,21 @@ describe('toolsNode', () => {
 
     const reply = await run('get_order_status', ACCESS);
 
-    expect(JSON.parse(reply.text)).toEqual({ found: false, problem: 'no order with this number and email' });
+    expect(JSON.parse(reply.text)).toEqual({ found: false, orderNumber: 'ORD-000123' });
   });
 
   it.each([
     ['get_order_status', {}],
     ['get_order_status', { orderNumber: '' }],
-    ['get_order_status', { orderNumber: 'ORD-000123' }],
-    ['get_order_status', { orderNumber: 'ORD-000123', email: 'not-an-email' }],
     ['search_products', { query: 42 }],
     ['search_products', { query: ' ' }],
   ])('rejects malformed arguments for %s before reaching a port: %o', async (name, args) => {
-    const { run, findForCustomer, search } = setup();
+    const { run, findByNumber, search } = setup();
 
     const reply = await run(name, args);
 
     expect(reply.status).toBe('error');
-    expect(findForCustomer).not.toHaveBeenCalled();
+    expect(findByNumber).not.toHaveBeenCalled();
     expect(search).not.toHaveBeenCalled();
   });
 
@@ -93,8 +91,8 @@ describe('toolsNode', () => {
   });
 
   it('does not leak repository error details to the model', async () => {
-    const { run, findForCustomer } = setup();
-    findForCustomer.mockRejectedValue(new Error('connection refused at db:5432'));
+    const { run, findByNumber } = setup();
+    findByNumber.mockRejectedValue(new Error('connection refused at db:5432'));
 
     const reply = await run('get_order_status', ACCESS);
 

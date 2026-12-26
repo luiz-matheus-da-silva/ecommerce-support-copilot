@@ -5,7 +5,6 @@ import { Money } from '../../../../domain/value-objects/Money.ts';
 import type { OrderStatus } from '../../../../domain/value-objects/OrderStatus.ts';
 import type { OrderLookupPort } from '../ports/OrderLookupPort.ts';
 import type { ReturnRequestPort } from '../../returns/ports/ReturnRequestPort.ts';
-import { ORDER_NOT_FOUND, orderAccessShape } from './orderAccess.ts';
 
 // Spelled out because small models mistranslate the bare word (e.g. "refunded"
 // as "returned").
@@ -20,9 +19,9 @@ const STATUS_MEANING: Record<OrderStatus, string> = {
 
 export function createGetOrderStatusTool(orders: OrderLookupPort, returns: ReturnRequestPort) {
   return tool(
-    async ({ orderNumber, email }) => {
-      const order = await orders.findForCustomer(orderNumber, email);
-      if (!order) return JSON.stringify({ found: false, problem: ORDER_NOT_FOUND });
+    async ({ orderNumber }) => {
+      const order = await orders.findByNumber(orderNumber);
+      if (!order) return JSON.stringify({ found: false, orderNumber });
 
       const returnRequest = await returns.findByOrderNumber(order.number);
 
@@ -46,8 +45,10 @@ export function createGetOrderStatusTool(orders: OrderLookupPort, returns: Retur
     },
     {
       name: 'get_order_status',
-      description: 'Look up one order. Needs the order number and the purchase email. Also says if a return was requested.',
-      schema: z.object(orderAccessShape),
+      description: 'Look up one order. Needs only the order number. Also says if a return was requested.',
+      schema: z.object({
+        orderNumber: z.string().trim().min(1).max(20).describe('Order number, e.g. ORD-000123'),
+      }),
     },
   );
 }

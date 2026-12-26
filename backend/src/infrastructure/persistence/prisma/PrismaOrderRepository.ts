@@ -5,7 +5,7 @@ import type { Page, PaginationParams } from '../../../application/shared/Page.ts
 import type { Order } from '../../../domain/entities/Order.ts';
 import { isOrderStatus } from '../../../domain/value-objects/OrderStatus.ts';
 
-// Same Prisma -> domain mapping used by `findForCustomer`, extracted here
+// Same Prisma -> domain mapping used by `findByNumber`, extracted here
 // because `listPaginated` needs it too (DRY within the adapter itself).
 function toDomainOrder(order: {
   id: string;
@@ -45,13 +45,10 @@ export class PrismaOrderRepository implements OrderLookupPort, OrderListingPort 
     this.prisma = prisma;
   }
 
-  async findForCustomer(orderNumber: string, email: string): Promise<Order | null> {
-    const order = await this.prisma.order.findFirst({
+  async findByNumber(orderNumber: string): Promise<Order | null> {
+    const order = await this.prisma.order.findUnique({
       // Models don't always keep the capital letters.
-      where: {
-        number: orderNumber.toUpperCase(),
-        customer: { email: { equals: email, mode: 'insensitive' } },
-      },
+      where: { number: orderNumber.toUpperCase() },
       include: { customer: true, items: true },
     });
 
