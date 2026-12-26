@@ -19,13 +19,13 @@ function toolRoundsSinceLastQuestion(messages: BaseMessage[]): number {
 export function createAgentNode(
   llm: ToolCallingPort,
   tools: StructuredToolInterface[],
-  getPrompt: (locale?: string) => string,
+  getPrompt: (state: ChatState) => string,
 ) {
   return async (state: ChatState): Promise<Partial<ChatState>> => {
     console.log('🤖 Agent thinking...');
 
     try {
-      const response = await llm.invokeWithTools(getPrompt(state.locale), recentMessages(state.messages), tools);
+      const response = await llm.invokeWithTools(getPrompt(state), recentMessages(state.messages), tools);
 
       // Replace the whole message, never just stop the graph: a saved
       // tool_calls message with no tool result would break every later turn

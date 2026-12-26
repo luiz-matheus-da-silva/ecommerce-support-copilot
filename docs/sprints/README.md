@@ -21,3 +21,4 @@ each one depends on the previous one making sense first.
 | [05](./sprint-05-multi-agent.md) | Multi-agent | ✅ Done |
 | [06](./sprint-06-human-in-the-loop.md) | Human-in-the-loop | ✅ Done |
 | [07](./sprint-07-guardrails.md) | Output guardrails | 🔜 Planned |
+| [08](./sprint-08-payments-deliveries.md) | Payments and deliveries | ✅ Done |

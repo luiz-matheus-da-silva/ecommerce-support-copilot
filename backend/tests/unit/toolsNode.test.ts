@@ -23,7 +23,12 @@ function setup(found: Order | null = order) {
   const findByNumber = vi.fn().mockResolvedValue(found);
   const search = vi.fn().mockResolvedValue([]);
   const node = createToolsNode([
-    createGetOrderStatusTool({ findByNumber }, { findByOrderNumber: vi.fn().mockResolvedValue(null) } as never),
+    createGetOrderStatusTool({ findByNumber }, { findByOrderNumber: vi.fn().mockResolvedValue(null) } as never, {
+      findByOrderNumber: vi.fn().mockResolvedValue({
+        payment: { method: 'pix', status: 'paid', amountCents: 10000, installments: 1, paidAt: null },
+        delivery: null,
+      }),
+    }),
     createSearchProductsTool({ search }),
   ]);
 
@@ -45,7 +50,8 @@ describe('toolsNode', () => {
     expect(findByNumber).toHaveBeenCalledWith('ORD-000123');
     expect(search).not.toHaveBeenCalled();
     expect(reply.tool_call_id).toBe('call-1');
-    expect(reply.text).toContain('shipped');
+    expect(JSON.parse(reply.text).status).toBe('on its way');
+    expect(JSON.parse(reply.text)).toMatchObject({ payment: { method: 'Pix', status: 'confirmed' }, delivery: null });
     expect(reply.text).not.toContain('Ana Souza');
     expect(reply.text).not.toContain('customer-1');
   });

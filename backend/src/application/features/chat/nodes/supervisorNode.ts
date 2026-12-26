@@ -2,6 +2,7 @@ import { HumanMessage, type AIMessage, type BaseMessage } from '@langchain/core/
 import { tool } from 'langchain';
 import { z } from 'zod/v3';
 
+import { orderNumbersIn } from './orderLookupNode.ts';
 import { getSupervisorPrompt } from '../prompts/v1/supervisor.ts';
 import { DOMAINS, type ChatState, type Domain } from '../state.ts';
 import type { ToolCallingPort } from '../ports/ToolCallingPort.ts';
@@ -41,6 +42,11 @@ export function createSupervisorNode(llm: ToolCallingPort) {
     } catch (error) {
       console.error('❌ Error in the supervisor node:', error);
     }
+
+    // A message with an order number never goes to a specialist that can't
+    // look orders up: it would have to make the answer up.
+    const asked = state.messages.findLast((message) => message.getType() === 'human');
+    if ((domain === 'general' || domain === 'catalog') && orderNumbersIn(asked?.text ?? '').length) domain = 'orders';
 
     console.log(`🧭 Routing to ${domain}`);
     return { domain };

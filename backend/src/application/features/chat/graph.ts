@@ -5,6 +5,7 @@ import { createSupervisorNode } from './nodes/supervisorNode.ts';
 import { createCatalogAgent, createGeneralAgent, createOrdersAgent, createReturnsAgent } from './agents/specialists.ts';
 import type { ToolCallingPort } from './ports/ToolCallingPort.ts';
 import type { OrderLookupPort } from './ports/OrderLookupPort.ts';
+import type { FulfilmentLookupPort } from './ports/FulfilmentLookupPort.ts';
 import type { ProductSearchPort } from './ports/ProductSearchPort.ts';
 import type { ReturnRequestPort } from '../returns/ports/ReturnRequestPort.ts';
 
@@ -15,6 +16,7 @@ export type ChatPorts = {
   orders: OrderLookupPort;
   products: ProductSearchPort;
   returns: ReturnRequestPort;
+  fulfilment: FulfilmentLookupPort;
   autoApproveLimitCents?: number;
 };
 
@@ -24,11 +26,11 @@ const routeToSpecialist = (state: ChatState): Domain => state.domain ?? 'general
 // OpenRouter classes. The composition root (main/container.ts) decides the
 // concrete implementation.
 export function buildChatGraph(ports: ChatPorts, checkpointer?: BaseCheckpointSaver) {
-  const { llm, orders, products, returns, autoApproveLimitCents } = ports;
+  const { llm, orders, products, returns, fulfilment, autoApproveLimitCents } = ports;
 
   const workflow = new StateGraph({ stateSchema: ChatStateAnnotation })
     .addNode('supervisor', createSupervisorNode(llm))
-    .addNode('orders', createOrdersAgent(llm, orders, returns))
+    .addNode('orders', createOrdersAgent(llm, orders, returns, fulfilment))
     .addNode('catalog', createCatalogAgent(llm, products))
     .addNode('returns', createReturnsAgent(llm, orders, returns, autoApproveLimitCents))
     .addNode('general', createGeneralAgent(llm))

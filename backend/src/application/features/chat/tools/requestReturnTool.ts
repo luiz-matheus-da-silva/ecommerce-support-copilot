@@ -1,6 +1,7 @@
 import { tool } from 'langchain';
 import { z } from 'zod/v3';
 
+import { ORDER_STATUS_LABEL, RETURN_STATUS_LABEL } from './labels.ts';
 import { canRequestReturn, requiresHumanApproval } from '../../../../domain/entities/ReturnRequest.ts';
 import type { OrderLookupPort } from '../ports/OrderLookupPort.ts';
 import type { ReturnRequestPort } from '../../returns/ports/ReturnRequestPort.ts';
@@ -17,7 +18,7 @@ export function createRequestReturnTool(
 
       const existing = await returns.findByOrderNumber(order.number);
       if (existing) {
-        return JSON.stringify({ registered: false, problem: 'a return was already requested', status: existing.status });
+        return JSON.stringify({ registered: false, problem: 'a return was already requested', status: RETURN_STATUS_LABEL[existing.status] });
       }
 
       // The rules are checked here, not left to the model (RNF02).
@@ -25,17 +26,17 @@ export function createRequestReturnTool(
         return JSON.stringify({
           registered: false,
           problem: 'only delivered orders can have a return requested',
-          orderStatus: order.status,
+          orderStatus: ORDER_STATUS_LABEL[order.status],
         });
       }
 
       const request = await returns.create(order.number, reason);
       if (requiresHumanApproval(order.totalCents, autoApproveLimitCents)) {
-        return JSON.stringify({ registered: true, status: 'pending', nextStep: 'a person will review the request' });
+        return JSON.stringify({ registered: true, status: RETURN_STATUS_LABEL.pending });
       }
 
       await returns.decide(request.id, 'approved');
-      return JSON.stringify({ registered: true, status: 'approved' });
+      return JSON.stringify({ registered: true, status: RETURN_STATUS_LABEL.approved });
     },
     {
       name: 'request_return',

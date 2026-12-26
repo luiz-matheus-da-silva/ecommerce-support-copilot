@@ -9,6 +9,9 @@ engineering), a direct evolution of an earlier medical appointment project —
 here the architecture was formalized into explicit layers and the domain
 swapped to e-commerce, in a deliberately more complex scope.
 
+The assistant is called **Lia**: a virtual agent with an original illustrated
+avatar (`frontend/src/assets/lia.svg`).
+
 ## Learning objective
 
 Go beyond "one AI node calls another AI node" and practice the concepts a
@@ -146,12 +149,15 @@ composable.
 
 ```
 Customer 1───N Order 1───N OrderItem N───1 Product
+                 Order 1───0..1 Payment / Delivery / ReturnRequest
 Customer 1───N Conversation 1───N Message        (reserved, still unused)
 ```
 
 - **Customer**: id, name, email (unique), phone
 - **Product**: id, sku (unique), name, description, category, priceCents, stock
 - **Order**: id, number (unique, e.g. `ORD-000123`), status, customerId, totalCents
+- **Payment**: method (pix, credit_card, boleto), status, amountCents, installments, paidAt. No card data
+- **Delivery**: carrier, trackingCode, status, shippedAt, estimatedAt, deliveredAt
 - **OrderItem**: id, orderId, productId, productName (frozen at purchase time), quantity, unitPriceCents
 - **Conversation** / **Message**: tables already exist in the schema, but
   still unused — Phase 2 (persistent memory) ended up using LangGraph's own
@@ -311,6 +317,7 @@ Open `http://localhost:5173` for the chat and `http://localhost:8080`
 | `npm run db:migrate` | Applies Prisma migrations |
 | `npm run db:seed` | Fills the database with thousands of test records |
 | `npm run db:embed` | Rebuilds the product search index |
+| `npm run db:backfill --workspace backend` | Adds missing payments and deliveries, deleting nothing |
 | `npm run dev:backend` | Starts the Fastify API in watch mode |
 | `npm run dev:frontend` | Starts the Vite frontend in dev mode |
 | `npm run test:backend` | Runs the backend's E2E tests |

@@ -15,6 +15,7 @@
     "prisma:migrate": "prisma migrate dev",
     "prisma:deploy": "prisma migrate deploy",
     "prisma:studio": "prisma studio",
+    "db:backfill": "node --env-file .env prisma/backfill.ts",
     "db:embed": "node --env-file .env prisma/embed.ts",
     "db:seed": "node --env-file .env prisma/seed.ts && npm run db:embed"
   },

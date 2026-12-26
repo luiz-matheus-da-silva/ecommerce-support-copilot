@@ -76,6 +76,8 @@ model Order {
   createdAt  DateTime    @default(now())
   updatedAt  DateTime    @updatedAt
   returnRequest ReturnRequest?
+  payment       Payment?
+  delivery      Delivery?
 
   @@index([customerId])
   @@map("orders")
@@ -133,3 +135,30 @@ model Message {
 //   embedding Unsupported("vector(1536)")
 //   @@map("product_embeddings")
 // }
+
+model Payment {
+  id           String    @id @default(uuid())
+  orderId      String    @unique
+  method       String
+  status       String
+  amountCents  Int
+  installments Int       @default(1)
+  paidAt       DateTime?
+  order        Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@map("payments")
+}
+
+model Delivery {
+  id           String    @id @default(uuid())
+  orderId      String    @unique
+  carrier      String
+  trackingCode String    @unique
+  status       String
+  shippedAt    DateTime?
+  estimatedAt  DateTime
+  deliveredAt  DateTime?
+  order        Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@map("deliveries")
+}

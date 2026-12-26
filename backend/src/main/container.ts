@@ -1,3 +1,4 @@
+import { PrismaFulfilmentRepository } from '../infrastructure/persistence/prisma/PrismaFulfilmentRepository.ts';
 import { prisma } from '../infrastructure/persistence/prisma/client.ts';
 import { checkpointer } from '../infrastructure/persistence/langgraph/checkpointer.ts';
 import { PrismaOrderRepository } from '../infrastructure/persistence/prisma/PrismaOrderRepository.ts';
@@ -37,6 +38,7 @@ export function buildApp() {
       orders: orderRepository,
       products: productSearch,
       returns: returnRepository,
+      fulfilment: new PrismaFulfilmentRepository(prisma),
       autoApproveLimitCents: config.returns.autoApproveLimitCents,
     },
     checkpointer,

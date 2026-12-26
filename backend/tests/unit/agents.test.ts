@@ -10,6 +10,7 @@ import {
   createReturnsAgent,
 } from '../../src/application/features/chat/agents/specialists.ts';
 import type { ToolCallingPort } from '../../src/application/features/chat/ports/ToolCallingPort.ts';
+import { ORDER_STATUS_LABEL } from '../../src/application/features/chat/tools/labels.ts';
 import type { Order } from '../../src/domain/entities/Order.ts';
 import type { ReturnRequest } from '../../src/domain/entities/ReturnRequest.ts';
 
@@ -39,6 +40,7 @@ function scripted(...replies: AIMessage[]) {
 function ports(found: Order = order, existing: ReturnRequest | null = null) {
   return {
     orders: { findByNumber: vi.fn().mockResolvedValue(found) },
+    fulfilment: { findByOrderNumber: vi.fn().mockResolvedValue({ payment: null, delivery: null }) },
     products: { search: vi.fn().mockResolvedValue([]) },
     returns: {
       findByOrderNumber: vi.fn().mockResolvedValue(existing),
@@ -65,6 +67,14 @@ describe('supervisor', () => {
     expect(result.domain).toBe('returns');
   });
 
+  it('never sends an order number to a specialist without order access', async () => {
+    const { llm } = scripted(call('route', { domain: 'general' }));
+
+    const result = await createSupervisorNode(llm)({ messages: [new HumanMessage('ORD-000123 ana souza')] });
+
+    expect(result.domain).toBe('orders');
+  });
+
   it.each([
     ['no tool call', new AIMessage('hello')],
     ['an unknown specialist', call('route', { domain: 'finance' })],
@@ -78,24 +88,39 @@ describe('supervisor', () => {
 });
 
 describe('specialists, each on its own', () => {
-  it('orders only offers the order lookup', async () => {
-    const { llm, invokeWithTools } = scripted(call('get_order_status', ACCESS), new AIMessage('ok'));
+  it('orders looks the order up BEFORE the model writes anything', async () => {
+    const { llm, invokeWithTools } = scripted(new AIMessage('ok'));
     const p = ports();
 
-    await createOrdersAgent(llm, p.orders, p.returns).invoke({ messages: [new HumanMessage('status?')] });
+    await createOrdersAgent(llm, p.orders, p.returns, p.fulfilment).invoke({
+      messages: [new HumanMessage('ORD-000999'), new AIMessage('old details'), new HumanMessage('now ord-000123')],
+    });
 
+    expect(p.orders.findByNumber.mock.calls).toEqual([['ORD-000123']]);
     expect(offered(invokeWithTools)).toEqual(['get_order_status']);
+    expect(invokeWithTools.mock.calls[0]![1].at(-1)!.getType()).toBe('tool');
+  });
+
+  it('orders looks up again on a follow-up that names no number', async () => {
+    const { llm } = scripted(new AIMessage('ok'));
+    const p = ports();
+
+    await createOrdersAgent(llm, p.orders, p.returns, p.fulfilment).invoke({
+      messages: [new HumanMessage('ORD-000123'), new AIMessage('..'), new HumanMessage('how did I pay?')],
+    });
+
     expect(p.orders.findByNumber).toHaveBeenCalledWith('ORD-000123');
   });
 
-  it('catalog only offers the product search', async () => {
-    const { llm, invokeWithTools } = scripted(call('search_products', { query: 'keyboard' }), new AIMessage('ok'));
+  it('catalog searches before the model writes anything', async () => {
+    const { llm, invokeWithTools } = scripted(new AIMessage('ok'));
     const p = ports();
 
     await createCatalogAgent(llm, p.products).invoke({ messages: [new HumanMessage('keyboards?')] });
 
     expect(offered(invokeWithTools)).toEqual(['search_products']);
-    expect(p.products.search).toHaveBeenCalledWith('keyboard', 5);
+    expect(p.products.search.mock.calls).toEqual([['keyboards?', 5]]);
+    expect(invokeWithTools.mock.calls[0]![1].at(-1)!.getType()).toBe('tool');
   });
 
   async function requestReturn(p: ReturnType<typeof ports>, autoApproveLimitCents = 0) {
@@ -112,7 +137,7 @@ describe('specialists, each on its own', () => {
   it('returns registers a pending request for a delivered order', async () => {
     const p = ports();
 
-    expect(await requestReturn(p)).toMatchObject({ registered: true, status: 'pending' });
+    expect(await requestReturn(p)).toMatchObject({ registered: true, status: 'waiting for a person to review it' });
     expect(p.returns.create).toHaveBeenCalledWith('ORD-000123', 'arrived broken');
   });
 
@@ -121,7 +146,7 @@ describe('specialists, each on its own', () => {
     async (status) => {
       const p = ports({ ...order, status });
 
-      expect(await requestReturn(p)).toMatchObject({ registered: false, orderStatus: status });
+      expect(await requestReturn(p)).toMatchObject({ registered: false, orderStatus: ORDER_STATUS_LABEL[status] });
       expect(p.returns.create).not.toHaveBeenCalled();
     },
   );
@@ -139,7 +164,7 @@ describe('specialists, each on its own', () => {
     const above = ports();
 
     expect(await requestReturn(within, order.totalCents)).toMatchObject({ status: 'approved' });
-    expect(await requestReturn(above, order.totalCents - 1)).toMatchObject({ status: 'pending' });
+    expect(await requestReturn(above, order.totalCents - 1)).toMatchObject({ status: 'waiting for a person to review it' });
     expect(within.returns.decide).toHaveBeenCalledWith('return-1', 'approved');
     expect(above.returns.decide).not.toHaveBeenCalled();
   });
@@ -170,7 +195,7 @@ describe('whole graph', () => {
     expect(offered(invokeWithTools, 1)).toEqual(['get_order_status']);
     expect(offered(invokeWithTools, 3)).toEqual(['search_products']);
     // The supervisor's own routing calls never enter the conversation.
-    expect(second.messages.map((message) => message.text)).toEqual([
+    expect(second.messages.filter((m) => m.getType() !== 'tool' && m.text).map((m) => m.text)).toEqual([
       'status of ORD-000123?',
       'It was delivered',
       'do you sell keyboards?',

@@ -13,6 +13,7 @@
 import { randomUUID } from 'node:crypto';
 import { fakerPT_BR as faker } from '@faker-js/faker';
 import { PrismaClient } from '@prisma/client';
+import { backfillFulfilment } from './fulfilment.ts';
 import { ORDER_STATUSES } from '../src/domain/value-objects/OrderStatus.ts';
 
 const prisma = new PrismaClient();
@@ -412,6 +413,7 @@ async function main() {
   const products = await seedProducts();
   const customers = await seedCustomers();
   const { orders, orderItems } = await seedOrders(customers, products);
+  await backfillFulfilment(prisma);
 
   console.log('\n✅ Seed complete:');
   console.log(`   Products: ${products.length}`);

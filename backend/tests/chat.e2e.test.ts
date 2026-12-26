@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { describe, it, before } from 'node:test';
 import assert from 'node:assert/strict';
 import type { BaseMessage, ToolMessage } from '@langchain/core/messages';
+import { Money } from '../src/domain/value-objects/Money.ts';
 import { buildApp } from '../src/main/container.ts';
 import { prisma } from '../src/infrastructure/persistence/prisma/client.ts';
 import { checkpointer, setupCheckpointer } from '../src/infrastructure/persistence/langgraph/checkpointer.ts';
@@ -169,6 +170,42 @@ describe('Chat - tool calling and memory (E2E)', async () => {
       const request = await prisma.returnRequest.findUnique({ where: { orderId: order.id } });
       if (request) await checkpointer.deleteThread(`return-review-${request.id}`);
       await prisma.returnRequest.deleteMany({ where: { orderId: order.id } });
+    }
+  });
+
+  // Spec 08 (payments and deliveries).
+  it('answers about delivery and payment from the stored data', async () => {
+    const delivery = await prisma.delivery.findFirstOrThrow({
+      where: { status: 'in_transit' },
+      include: { order: { include: { payment: true } } },
+    });
+    const sessionId = randomUUID();
+    const replyTo = async (question: string) => {
+      const response = await app.inject({ method: 'POST', url: '/chat', payload: { question, sessionId } });
+      return (response.json() as { reply: string }).reply;
+    };
+
+    const whereIsIt = await replyTo(`Where is the package of order ${delivery.order.number}? Give me the tracking code.`);
+    assert.ok(whereIsIt.includes(delivery.trackingCode), `no tracking code in: ${whereIsIt}`);
+
+    const howPaid = await replyTo('How did I pay for it?');
+    const method = { pix: /pix/i, credit_card: /credit|card/i, boleto: /boleto|bank slip/i }[
+      delivery.order.payment!.method as 'pix' | 'credit_card' | 'boleto'
+    ];
+    assert.match(howPaid, method);
+  });
+
+  // Regression: asked about a second order, the model once repeated the first
+  // one's items and total without looking anything up.
+  it('never answers about one order with the data of another', async () => {
+    const [first, second] = await prisma.order.findMany({ orderBy: { number: 'desc' }, take: 2 });
+    const sessionId = randomUUID();
+
+    for (const order of [first!, second!]) {
+      const response = await app.inject({ method: 'POST', url: '/chat', payload: { question: order.number, sessionId } });
+      const { reply } = response.json() as { reply: string };
+      const total = Money.fromCents(order.totalCents).format().replace(/^R\$\s*/, '');
+      assert.ok(reply.includes(total), `${order.number} costs ${total}, got: ${reply}`);
     }
   });
 

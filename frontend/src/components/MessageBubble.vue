@@ -1,62 +1,16 @@
 <script setup lang="ts">
+import LiaAvatar from './LiaAvatar.vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { ChatMessage } from '../types/chat.ts';
-import type { OrderStatus } from '../types/data.ts';
-import { STATUS_TONE_CLASSES as TONE_CLASSES, detectStatusTone } from '../utils/statusTone.ts';
+import { formatReply } from '../utils/formatReply.ts';
+import ReplyTokens from './ReplyTokens.vue';
 
 const props = defineProps<{ message: ChatMessage }>();
-const { t, locale } = useI18n();
+const { locale } = useI18n();
 
-type Token =
-  | { kind: 'text'; value: string }
-  | { kind: 'code'; value: string }
-  | { kind: 'status'; tone: OrderStatus };
-
-// The screen's visual signature: instead of generic running text, we
-// recognize the order code (ORD-000123) and status words inside the AI's
-// reply and highlight them — a monospace chip for the code, a colored badge
-// for the status. Same idea as a real shipping label.
-const tokens = computed<Token[]>(() => {
-  if (props.message.role !== 'assistant') {
-    return [{ kind: 'text', value: props.message.content }];
-  }
-
-  const parts = props.message.content.split(/(\s+)/);
-  const result: Token[] = [];
-  let buffer = '';
-
-  const flush = () => {
-    if (buffer) {
-      result.push({ kind: 'text', value: buffer });
-      buffer = '';
-    }
-  };
-
-  for (const part of parts) {
-    const clean = part.replace(/[.,!?]+$/, '');
-    const trailing = part.slice(clean.length);
-
-    if (/^ORD-\d{3,}$/i.test(clean)) {
-      flush();
-      result.push({ kind: 'code', value: clean.toUpperCase() });
-      buffer += trailing;
-      continue;
-    }
-
-    const tone = detectStatusTone(clean);
-    if (tone) {
-      flush();
-      result.push({ kind: 'status', tone });
-      buffer += trailing;
-      continue;
-    }
-
-    buffer += part;
-  }
-  flush();
-  return result;
-});
+// Only the assistant writes markdown; the customer's text is shown as typed.
+const blocks = computed(() => (props.message.role === 'assistant' ? formatReply(props.message.content) : []));
 
 const time = computed(() =>
   new Intl.DateTimeFormat(locale.value, { hour: '2-digit', minute: '2-digit' }).format(
@@ -67,41 +21,35 @@ const time = computed(() =>
 
 <template>
   <div class="flex items-end gap-2" :class="message.role === 'user' ? 'flex-row-reverse' : 'flex-row'">
-    <div
-      v-if="message.role === 'assistant'"
-      class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent"
-      aria-hidden="true"
-    >
-      <svg viewBox="0 0 20 20" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.6">
-        <path d="M3 6.5 10 3l7 3.5v7L10 17 3 13.5v-7Z" stroke-linejoin="round" />
-        <path d="M3 6.5 10 10l7-3.5M10 10v7" stroke-linejoin="round" />
-      </svg>
-    </div>
+    <LiaAvatar v-if="message.role === 'assistant'" size="h-8 w-8" />
 
     <div class="flex max-w-[78%] flex-col gap-1" :class="message.role === 'user' ? 'items-end' : 'items-start'">
-      <p
+      <div
         :class="[
           'rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed [overflow-wrap:anywhere]',
           message.role === 'user'
-            ? 'rounded-br-md bg-accent text-accent-ink'
-            : 'rounded-bl-md border border-border bg-surface text-ink',
+            ? 'whitespace-pre-wrap rounded-br-md bg-accent text-accent-ink'
+            : 'flex flex-col gap-2 rounded-bl-md border border-border bg-surface text-ink',
         ]"
       >
-        <template v-for="(token, i) in tokens" :key="i">
-          <span v-if="token.kind === 'text'">{{ token.value }}</span>
-          <code
-            v-else-if="token.kind === 'code'"
-            class="rounded-md bg-surface-sunken px-1.5 py-0.5 font-mono text-[0.85em] font-medium tracking-tight text-ink-secondary"
-            >{{ token.value }}</code
-          >
-          <span
+        <template v-if="message.role === 'user'">{{ message.content }}</template>
+        <template v-for="(block, i) in blocks" :key="i">
+          <p v-if="block.kind === 'paragraph'">
+            <template v-for="(line, j) in block.lines" :key="j">
+              <br v-if="j > 0" />
+              <ReplyTokens :tokens="line" />
+            </template>
+          </p>
+          <component
+            :is="block.ordered ? 'ol' : 'ul'"
             v-else
-            class="mx-0.5 inline-flex items-center rounded-full px-2 py-0.5 text-[0.78em] font-medium"
-            :class="TONE_CLASSES[token.tone]"
-            >{{ t(`status.${token.tone}`) }}</span
+            class="flex flex-col gap-1 pl-5"
+            :class="block.ordered ? 'list-decimal' : 'list-disc'"
           >
+            <li v-for="(item, j) in block.items" :key="j"><ReplyTokens :tokens="item" /></li>
+          </component>
         </template>
-      </p>
+      </div>
       <span class="px-1 font-mono text-[11px] text-ink-muted tabular-nums">{{ time }}</span>
     </div>
   </div>

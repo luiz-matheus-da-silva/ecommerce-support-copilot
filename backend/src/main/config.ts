@@ -58,6 +58,7 @@ export const config = {
     model: env.OLLAMA_MODEL.trim(),
     baseUrl: env.OLLAMA_BASE_URL,
     numCtx: env.OLLAMA_NUM_CTX,
-    temperature: 0.3,
+    // Small models pick tools far more reliably without randomness.
+    temperature: 0,
   },
 };
