@@ -34,7 +34,9 @@ const call = (name: string, args: Record<string, unknown>) =>
 function scripted(...replies: AIMessage[]) {
   const invokeWithTools = vi.fn<ToolCallingPort['invokeWithTools']>();
   replies.forEach((reply) => invokeWithTools.mockResolvedValueOnce(reply));
-  return { llm: { invokeWithTools }, invokeWithTools };
+  // The guardrail's reviewer: approves everything here.
+  const generateStructured = async <T>() => ({ success: true, data: { violations: [] } as T });
+  return { llm: { invokeWithTools, generateStructured }, invokeWithTools };
 }
 
 function ports(found: Order = order, existing: ReturnRequest | null = null) {

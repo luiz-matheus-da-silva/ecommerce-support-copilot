@@ -1,6 +1,6 @@
 import { ChatOpenAI } from '@langchain/openai';
 import { z } from 'zod/v3';
-import { createAgent, HumanMessage, providerStrategy, SystemMessage } from 'langchain';
+import { HumanMessage, SystemMessage } from 'langchain';
 import type { AIMessage, BaseMessage } from '@langchain/core/messages';
 import type { StructuredToolInterface } from '@langchain/core/tools';
 import type { ToolCallingPort } from '../../application/features/chat/ports/ToolCallingPort.ts';
@@ -74,16 +74,12 @@ export class OpenRouterLLMAdapter implements LLMPort, ToolCallingPort {
     schema: z.ZodSchema<T>,
   ): Promise<LLMResult<T>> {
     try {
-      const agent = createAgent({
-        model: this.llmClient,
-        tools: [],
-        responseFormat: providerStrategy(schema),
-      });
+      // A forced tool call rather than `response_format`: it is what the free
+      // models support, and `toolClient` requires a provider that honors it.
+      const model = this.toolClient.withStructuredOutput(schema, { method: 'functionCalling' });
+      const data = await model.invoke([new SystemMessage(systemPrompt), new HumanMessage(userPrompt)]);
 
-      const messages = [new SystemMessage(systemPrompt), new HumanMessage(userPrompt)];
-      const data = await agent.invoke({ messages });
-
-      return { success: true, data: data.structuredResponse as T };
+      return { success: true, data: schema.parse(data) };
     } catch (error) {
       console.error('Error OpenRouterLLMAdapter', error);
       return {

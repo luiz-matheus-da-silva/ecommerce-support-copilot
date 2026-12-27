@@ -7,5 +7,7 @@ export default defineConfig({
   test: {
     include: ['tests/unit/**/*.test.ts'],
     environment: 'node',
+    // The first test of a file pays for the imports, which can pass 5s.
+    testTimeout: 15_000,
   },
 });

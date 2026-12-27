@@ -199,7 +199,7 @@ this same catalog).
 | RF08 | The customer can request a return/refund | ✅ Phase 5 (request only, a person decides) |
 | RF09 | Serious complaints or high-value refunds require human approval | 🟡 Phase 6 (returns above a limit; complaints not covered) |
 | RF11 | Customer emails are masked in the data explorer and in chat replies | ✅ Phase 6 |
-| RF10 | Every generated reply goes through a safety/content check before being sent | ⏳ Phase 7 |
+| RF10 | Every generated reply goes through a safety/content check before being sent | ✅ Phase 7 |
 
 ## Non-functional requirements
 
@@ -215,6 +215,7 @@ this same catalog).
 
 Baseline from the OWASP 2026 LLM and agentic lists, see
 [Spec 06](docs/specs/06-human-in-the-loop.md): returns decided by a person, input and rate limits, staff key, restricted CORS.
+Every reply is also reviewed before it is sent ([Spec 07](docs/specs/07-guardrails.md)).
 
 **Not covered, on purpose (study project with fake data):** there is no customer
 login, so anyone with an order number can see the order and request its return.
@@ -248,8 +249,9 @@ each one depends on the previous one making sense first.
   becomes a specialized subgraph, orchestrated by a "supervisor" node
 - [x] **Phase 6 — Human-in-the-loop**: LangGraph's `interrupt()` pauses the
   flow on serious complaints/high-value refunds, waiting for human approval
-- [ ] **Phase 7 — Output guardrails**: a final node that validates the LLM's
-  reply before sending it (sensitive data leaks, tone, improper promises)
+- [x] **Phase 7 — Output guardrails**: a final node that validates the LLM's
+  reply before sending it (sensitive data leaks, tone, improper promises),
+  with a structured verdict — see `docs/specs/07-guardrails.md`
 
 ## Methodology — spec-driven development
 

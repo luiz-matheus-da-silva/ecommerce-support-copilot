@@ -19,7 +19,7 @@ questions.
 - [x] The answer is written from the search result (RAG =
       Retrieval-Augmented Generation), through the `search_products` tool
       rather than a new graph node (see Spec 04)
-- [ ] E2E test with a natural-language catalog question returning the
+- [x] E2E test with a natural-language catalog question returning the
       correct product (run with the local Ollama model)
 
 ## Depends on

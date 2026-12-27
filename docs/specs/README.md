@@ -40,6 +40,7 @@ No code for a sprint is written before its matching spec is at least
 | [04](./04-rag-catalog.md) | Catalog RAG | [Sprint 04](../sprints/sprint-04-rag-catalog.md) | ⚪ Implemented |
 | [05](./05-multi-agent.md) | Multi-agent | [Sprint 05](../sprints/sprint-05-multi-agent.md) | ⚪ Implemented |
 | [06](./06-human-in-the-loop.md) | Human-in-the-loop and security baseline | [Sprint 06](../sprints/sprint-06-human-in-the-loop.md) | ⚪ Implemented |
+| [07](./07-guardrails.md) | Output guardrails and structured output | [Sprint 07](../sprints/sprint-07-guardrails.md) | ⚪ Implemented |
 | [08](./08-payments-deliveries.md) | Payments and deliveries | [Sprint 08](../sprints/sprint-08-payments-deliveries.md) | ⚪ Implemented |
 
 ## Template

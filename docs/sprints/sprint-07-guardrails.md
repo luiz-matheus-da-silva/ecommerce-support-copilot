@@ -1,6 +1,6 @@
 # Sprint 07 — Output guardrails
 
-**Status:** 🔜 Planned
+**Status:** ✅ Done — see [Spec 07](../specs/07-guardrails.md) for the full design record
 
 ## Problem
 
@@ -10,10 +10,10 @@ promise something the company cannot keep, or reply in the wrong tone.
 
 ## Expected delivery
 
-- [ ] A final graph node that validates the reply before sending it
+- [x] A final graph node that validates the reply before sending it
       (sensitive data/PII check, tone, improper promises)
-- [ ] A rejected reply gets rewritten or replaced with a safe default message
-- [ ] E2E test with a deliberate violation case (e.g. a prompt injection
+- [x] A rejected reply gets rewritten or replaced with a safe default message
+- [x] E2E test with a deliberate violation case (e.g. a prompt injection
       attempt trying to leak another customer's data) confirming the
       guardrail blocks the reply
 
