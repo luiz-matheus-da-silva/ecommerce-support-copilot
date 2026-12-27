@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia';
-import type { Customer, DataEntity, Order, Product } from '../types/data.ts';
+import type { DataEntity, DataRow } from '../types/data.ts';
 import { HttpDataApiService, type DataApiPort } from '../services/dataApiService.ts';
 import { i18n } from '../i18n/index.ts';
 
@@ -7,12 +7,10 @@ const dataApi: DataApiPort = new HttpDataApiService();
 
 const LIMIT = 15;
 
-type Row = Product | Customer | Order;
-
 export const useDataExplorerStore = defineStore('dataExplorer', {
   state: () => ({
     entity: 'orders' as DataEntity,
-    items: [] as Row[],
+    items: [] as DataRow[],
     isLoading: false,
     errorMessage: null as string | null,
     nextCursor: null as string | null,
@@ -34,22 +32,29 @@ export const useDataExplorerStore = defineStore('dataExplorer', {
     async selectEntity(entity: DataEntity) {
       if (entity === this.entity) return;
       this.entity = entity;
+      // Rows of one tab must never reach another tab's table.
+      this.items = [];
+      this.nextCursor = null;
       this.pageCursors = [null];
       this.pageIndex = 0;
       await this.fetchPage(null);
     },
 
     async fetchPage(cursor: string | null) {
+      const requested = this.entity;
       this.isLoading = true;
       this.errorMessage = null;
       try {
-        const page = await dataApi.list<Row>(this.entity, cursor, LIMIT);
+        const page = await dataApi.list<DataRow>(this.entity, cursor, LIMIT);
+        // A slow answer for a tab already left is ignored.
+        if (requested !== this.entity) return;
         this.items = page.items;
         this.nextCursor = page.nextCursor;
       } catch (error) {
+        if (requested !== this.entity) return;
         this.errorMessage = error instanceof Error ? error.message : i18n.global.t('errors.unexpected');
       } finally {
-        this.isLoading = false;
+        if (requested === this.entity) this.isLoading = false;
       }
     },
 

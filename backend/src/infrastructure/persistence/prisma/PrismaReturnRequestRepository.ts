@@ -1,4 +1,6 @@
 import type { PrismaClient } from '@prisma/client';
+import type { ReturnListingPort } from '../../../application/features/returns/ports/ReturnListingPort.ts';
+import type { Page, PaginationParams } from '../../../application/shared/Page.ts';
 import type { ReturnRequestPort } from '../../../application/features/returns/ports/ReturnRequestPort.ts';
 import type { ReturnDecision, ReturnRequest } from '../../../domain/entities/ReturnRequest.ts';
 
@@ -22,7 +24,7 @@ function toDomain(row: Row): ReturnRequest {
   };
 }
 
-export class PrismaReturnRequestRepository implements ReturnRequestPort {
+export class PrismaReturnRequestRepository implements ReturnRequestPort, ReturnListingPort {
   private readonly prisma: PrismaClient;
 
   constructor(prisma: PrismaClient) {
@@ -76,5 +78,18 @@ export class PrismaReturnRequestRepository implements ReturnRequestPort {
     });
 
     return count === 1;
+  }
+
+  async listPaginated({ cursor, limit }: PaginationParams): Promise<Page<ReturnRequest>> {
+    const rows = await this.prisma.returnRequest.findMany({
+      take: limit + 1,
+      ...(cursor ? { skip: 1, cursor: { id: cursor } } : {}),
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      include: { order: true },
+    });
+
+    const items = rows.slice(0, limit);
+
+    return { items: items.map(toDomain), nextCursor: rows.length > limit ? items.at(-1)!.id : null };
   }
 }

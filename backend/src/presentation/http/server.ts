@@ -13,6 +13,9 @@ import { registerChatRoute } from './routes/chat.route.ts';
 import { registerHealthRoute } from './routes/health.route.ts';
 import { registerProductsRoute } from './routes/products.route.ts';
 import { registerCustomersRoute } from './routes/customers.route.ts';
+import { registerReviewListingRoutes } from './routes/reviews.route.ts';
+import type { ListReturnsUseCase } from '../../application/features/returns/use-cases/ListReturnsUseCase.ts';
+import type { ListComplaintsUseCase } from '../../application/features/complaints/use-cases/ListComplaintsUseCase.ts';
 import { registerOrdersRoute } from './routes/orders.route.ts';
 
 export type ServerUseCases = {
@@ -20,6 +23,8 @@ export type ServerUseCases = {
   listProducts: ListProductsUseCase;
   listCustomers: ListCustomersUseCase;
   listOrders: ListOrdersUseCase;
+  listReturns: ListReturnsUseCase;
+  listComplaints: ListComplaintsUseCase;
   returnReviews: ReturnReviewService;
   complaintReviews: ComplaintReviewService;
 };
@@ -48,6 +53,7 @@ export function createServer(useCases: ServerUseCases, options: ServerOptions) {
     registerProductsRoute(routes, useCases.listProducts);
     registerCustomersRoute(routes, useCases.listCustomers);
     registerOrdersRoute(routes, useCases.listOrders);
+    registerReviewListingRoutes(routes, useCases.listReturns, useCases.listComplaints);
     registerStaffReturnsRoute(routes, useCases.returnReviews, options.staffApiKey);
     registerStaffComplaintsRoute(routes, useCases.complaintReviews, options.staffApiKey);
   });

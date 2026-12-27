@@ -17,6 +17,8 @@ import { SendChatMessageUseCase } from '../application/features/chat/use-cases/S
 import { ListProductsUseCase } from '../application/features/products/use-cases/ListProductsUseCase.ts';
 import { ListCustomersUseCase } from '../application/features/customers/use-cases/ListCustomersUseCase.ts';
 import { ListOrdersUseCase } from '../application/features/orders/use-cases/ListOrdersUseCase.ts';
+import { ListReturnsUseCase } from '../application/features/returns/use-cases/ListReturnsUseCase.ts';
+import { ListComplaintsUseCase } from '../application/features/complaints/use-cases/ListComplaintsUseCase.ts';
 import { createServer } from '../presentation/http/server.ts';
 
 // Composition Root: the ONLY place in the system that knows ALL the concrete
@@ -60,6 +62,8 @@ export function buildApp() {
     listProducts: new ListProductsUseCase(productRepository),
     listCustomers: new ListCustomersUseCase(customerRepository),
     listOrders: new ListOrdersUseCase(orderRepository),
+    listReturns: new ListReturnsUseCase(returnRepository),
+    listComplaints: new ListComplaintsUseCase(complaintRepository),
   }, config.http);
 
   return app;

@@ -1,4 +1,4 @@
-import type { Customer, DataEntity, Order, Page, Product } from '../types/data.ts';
+import type { DataEntity, DataRow, Page } from '../types/data.ts';
 import { i18n } from '../i18n/index.ts';
 
 // Same DIP principle as chatApiService: a port + a concrete implementation
@@ -6,7 +6,7 @@ import { i18n } from '../i18n/index.ts';
 // three listings share the same shape — only the endpoint changes, not the
 // contract.
 export interface DataApiPort {
-  list<T = Product | Customer | Order>(entity: DataEntity, cursor: string | null, limit: number): Promise<Page<T>>;
+  list<T = DataRow>(entity: DataEntity, cursor: string | null, limit: number): Promise<Page<T>>;
 }
 
 export class HttpDataApiService implements DataApiPort {

@@ -220,8 +220,8 @@ Every reply is also reviewed before it is sent ([Spec 07](docs/specs/07-guardrai
 
 **Not covered, on purpose (study project with fake data):** there is no customer
 login, so anyone with an order number can see the order and request its return.
-`GET /customers`, `/products` and `/orders` (data explorer) are unauthenticated
-too. None of this is acceptable with real customers.
+`GET /customers`, `/products`, `/orders`, `/returns` and `/complaints` (data
+explorer, read-only) are unauthenticated too. None of this is acceptable with real customers.
 
 Serious complaints wait for a person too ([Spec 09](docs/specs/09-serious-complaints.md)):
 `GET /staff/complaints` and `POST /staff/complaints/<id>/decision` with

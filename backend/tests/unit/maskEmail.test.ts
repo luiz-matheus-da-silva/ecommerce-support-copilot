@@ -22,7 +22,7 @@ describe('email masking', () => {
   it('never lists a real email', async () => {
     const useCase = new ListCustomersUseCase({
       listPaginated: async () => ({
-        items: [{ id: '1', name: 'Ana', email: 'ana.souza@example.com', createdAt: new Date() }],
+        items: [{ id: '1', name: 'Ana', email: 'ana.souza@example.com', createdAt: new Date(), orderCount: 0 }],
         nextCursor: null,
       }),
     });

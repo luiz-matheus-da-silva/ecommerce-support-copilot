@@ -1,4 +1,6 @@
 import type { Complaint as Row, PrismaClient } from '@prisma/client';
+import type { ComplaintListingPort } from '../../../application/features/complaints/ports/ComplaintListingPort.ts';
+import type { Page, PaginationParams } from '../../../application/shared/Page.ts';
 import type { ComplaintPort, NewComplaint } from '../../../application/features/complaints/ports/ComplaintPort.ts';
 import type { Complaint, ComplaintDecision, SeriousCategory } from '../../../domain/entities/Complaint.ts';
 
@@ -11,7 +13,7 @@ function toDomain(row: Row): Complaint {
   };
 }
 
-export class PrismaComplaintRepository implements ComplaintPort {
+export class PrismaComplaintRepository implements ComplaintPort, ComplaintListingPort {
   private readonly prisma: PrismaClient;
 
   constructor(prisma: PrismaClient) {
@@ -50,5 +52,17 @@ export class PrismaComplaintRepository implements ComplaintPort {
     });
 
     return count === 1;
+  }
+
+  async listPaginated({ cursor, limit }: PaginationParams): Promise<Page<Complaint>> {
+    const rows = await this.prisma.complaint.findMany({
+      take: limit + 1,
+      ...(cursor ? { skip: 1, cursor: { id: cursor } } : {}),
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    });
+
+    const items = rows.slice(0, limit);
+
+    return { items: items.map(toDomain), nextCursor: rows.length > limit ? items.at(-1)!.id : null };
   }
 }

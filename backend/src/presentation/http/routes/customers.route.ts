@@ -14,6 +14,7 @@ const CustomerSchema = z.object({
   email: z.string(),
   phone: z.string().optional(),
   createdAt: z.date(),
+  orderCount: z.number().int(),
 });
 
 const CustomerPageSchema = z.object({

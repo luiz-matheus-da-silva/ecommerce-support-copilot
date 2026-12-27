@@ -1,7 +1,9 @@
 import type { PrismaClient } from '@prisma/client';
 import type { OrderLookupPort } from '../../../application/features/chat/ports/OrderLookupPort.ts';
-import type { OrderListingPort } from '../../../application/features/orders/ports/OrderListingPort.ts';
+import type { OrderListing, OrderListingPort } from '../../../application/features/orders/ports/OrderListingPort.ts';
 import type { Page, PaginationParams } from '../../../application/shared/Page.ts';
+import type { Delivery, Payment } from '../../../domain/entities/Fulfilment.ts';
+import type { ReturnRequest } from '../../../domain/entities/ReturnRequest.ts';
 import type { Order } from '../../../domain/entities/Order.ts';
 import { isOrderStatus } from '../../../domain/value-objects/OrderStatus.ts';
 
@@ -57,19 +59,25 @@ export class PrismaOrderRepository implements OrderLookupPort, OrderListingPort 
     return toDomainOrder(order);
   }
 
-  async listPaginated({ cursor, limit }: PaginationParams): Promise<Page<Order>> {
+  async listPaginated({ cursor, limit }: PaginationParams): Promise<Page<OrderListing>> {
     const rows = await this.prisma.order.findMany({
       take: limit + 1,
       ...(cursor ? { skip: 1, cursor: { id: cursor } } : {}),
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-      include: { customer: true, items: true },
+      include: { customer: true, items: true, payment: true, delivery: true, returnRequest: true },
     });
 
     const hasMore = rows.length > limit;
     const items = hasMore ? rows.slice(0, limit) : rows;
 
     return {
-      items: items.map(toDomainOrder),
+      items: items.map(({ payment, delivery, returnRequest, ...order }) => ({
+        ...toDomainOrder(order),
+        // The route's schema drops the columns that are not part of the listing.
+        payment: payment as Payment | null,
+        delivery: delivery as Delivery | null,
+        returnStatus: (returnRequest?.status ?? null) as ReturnRequest['status'] | null,
+      })),
       nextCursor: hasMore ? items[items.length - 1]!.id : null,
     };
   }

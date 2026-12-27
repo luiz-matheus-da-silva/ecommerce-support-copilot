@@ -16,6 +16,23 @@ const OrderItemSchema = z.object({
   unitPriceCents: z.number().int(),
 });
 
+const PaymentSchema = z.object({
+  method: z.string(),
+  status: z.string(),
+  amountCents: z.number().int(),
+  installments: z.number().int(),
+  paidAt: z.date().nullable(),
+});
+
+const DeliverySchema = z.object({
+  carrier: z.string(),
+  trackingCode: z.string(),
+  status: z.string(),
+  shippedAt: z.date().nullable(),
+  estimatedAt: z.date(),
+  deliveredAt: z.date().nullable(),
+});
+
 const OrderSchema = z.object({
   id: z.string(),
   number: z.string(),
@@ -25,6 +42,9 @@ const OrderSchema = z.object({
   items: z.array(OrderItemSchema),
   totalCents: z.number().int(),
   createdAt: z.date(),
+  payment: PaymentSchema.nullable(),
+  delivery: DeliverySchema.nullable(),
+  returnStatus: z.string().nullable(),
 });
 
 const OrderPageSchema = z.object({

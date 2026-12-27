@@ -15,6 +15,8 @@ function server(options: { staffApiKey?: string; rateLimitPerMinute?: number } =
       listProducts: {} as never,
       listCustomers: {} as never,
       listOrders: {} as never,
+      listReturns: {} as never,
+      listComplaints: {} as never,
     },
     { corsOrigins: ['http://localhost:5173'], rateLimitPerMinute: 30, staffApiKey: KEY, ...options },
   );

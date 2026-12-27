@@ -1,7 +1,6 @@
 import type { PrismaClient } from '@prisma/client';
-import type { CustomerRepositoryPort } from '../../../application/features/customers/ports/CustomerRepositoryPort.ts';
+import type { CustomerListing, CustomerRepositoryPort } from '../../../application/features/customers/ports/CustomerRepositoryPort.ts';
 import type { Page, PaginationParams } from '../../../application/shared/Page.ts';
-import type { Customer } from '../../../domain/entities/Customer.ts';
 
 export class PrismaCustomerRepository implements CustomerRepositoryPort {
   private readonly prisma: PrismaClient;
@@ -10,11 +9,12 @@ export class PrismaCustomerRepository implements CustomerRepositoryPort {
     this.prisma = prisma;
   }
 
-  async listPaginated({ cursor, limit }: PaginationParams): Promise<Page<Customer>> {
+  async listPaginated({ cursor, limit }: PaginationParams): Promise<Page<CustomerListing>> {
     const rows = await this.prisma.customer.findMany({
       take: limit + 1,
       ...(cursor ? { skip: 1, cursor: { id: cursor } } : {}),
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      include: { _count: { select: { orders: true } } },
     });
 
     const hasMore = rows.length > limit;
@@ -22,12 +22,13 @@ export class PrismaCustomerRepository implements CustomerRepositoryPort {
 
     return {
       items: items.map(
-        (row): Customer => ({
+        (row): CustomerListing => ({
           id: row.id,
           name: row.name,
           email: row.email,
           phone: row.phone ?? undefined,
           createdAt: row.createdAt,
+          orderCount: row._count.orders,
         }),
       ),
       nextCursor: hasMore ? items[items.length - 1]!.id : null,
