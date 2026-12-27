@@ -22,3 +22,4 @@ each one depends on the previous one making sense first.
 | [06](./sprint-06-human-in-the-loop.md) | Human-in-the-loop | ✅ Done |
 | [07](./sprint-07-guardrails.md) | Output guardrails | ✅ Done |
 | [08](./sprint-08-payments-deliveries.md) | Payments and deliveries | ✅ Done |
+| [09](./sprint-09-serious-complaints.md) | Serious complaints | ✅ Done |

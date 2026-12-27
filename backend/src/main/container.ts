@@ -8,6 +8,8 @@ import { PrismaProductRepository } from '../infrastructure/persistence/prisma/Pr
 import { PrismaCustomerRepository } from '../infrastructure/persistence/prisma/PrismaCustomerRepository.ts';
 import { createLLM } from './llm.ts';
 import { config } from './config.ts';
+import { PrismaComplaintRepository } from '../infrastructure/persistence/prisma/PrismaComplaintRepository.ts';
+import { ComplaintReviewService } from '../application/features/complaints/ComplaintReviewService.ts';
 import { ReturnReviewService } from '../application/features/returns/ReturnReviewService.ts';
 import { buildChatGraph } from '../application/features/chat/graph.ts';
 import { PrismaReturnRequestRepository } from '../infrastructure/persistence/prisma/PrismaReturnRequestRepository.ts';
@@ -32,12 +34,16 @@ export function buildApp() {
   const returnRepository = new PrismaReturnRequestRepository(prisma);
   const returnReviews = new ReturnReviewService(returnRepository, checkpointer);
 
+  const complaintRepository = new PrismaComplaintRepository(prisma);
+  const complaintReviews = new ComplaintReviewService(complaintRepository, checkpointer);
+
   const graph = buildChatGraph(
     {
       llm,
       orders: orderRepository,
       products: productSearch,
       returns: returnRepository,
+      complaints: complaintRepository,
       fulfilment: new PrismaFulfilmentRepository(prisma),
       autoApproveLimitCents: config.returns.autoApproveLimitCents,
     },
@@ -45,8 +51,12 @@ export function buildApp() {
   );
 
   const app = createServer({
-    sendChatMessage: new SendChatMessageUseCase(graph, () => returnReviews.openPendingReviews()),
+    sendChatMessage: new SendChatMessageUseCase(graph, async () => {
+      await returnReviews.openPendingReviews();
+      await complaintReviews.openPendingReviews();
+    }),
     returnReviews,
+    complaintReviews,
     listProducts: new ListProductsUseCase(productRepository),
     listCustomers: new ListCustomersUseCase(customerRepository),
     listOrders: new ListOrdersUseCase(orderRepository),

@@ -3,6 +3,7 @@ import { z } from 'zod/v3';
 
 import { ORDER_STATUS_LABEL, RETURN_STATUS_LABEL } from './labels.ts';
 import { canRequestReturn, requiresHumanApproval } from '../../../../domain/entities/ReturnRequest.ts';
+import { findSeriousCategory } from '../../../../domain/entities/Complaint.ts';
 import type { OrderLookupPort } from '../ports/OrderLookupPort.ts';
 import type { ReturnRequestPort } from '../../returns/ports/ReturnRequestPort.ts';
 
@@ -31,7 +32,8 @@ export function createRequestReturnTool(
       }
 
       const request = await returns.create(order.number, reason);
-      if (requiresHumanApproval(order.totalCents, autoApproveLimitCents)) {
+      // A serious reason is never approved automatically, whatever the total.
+      if (findSeriousCategory(reason) || requiresHumanApproval(order.totalCents, autoApproveLimitCents)) {
         return JSON.stringify({ registered: true, status: RETURN_STATUS_LABEL.pending });
       }
 

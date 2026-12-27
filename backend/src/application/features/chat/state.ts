@@ -16,6 +16,9 @@ export const ChatStateAnnotation = z.object({
 
   // Specialist chosen by the supervisor for the current message.
   domain: z.enum(DOMAINS).optional(),
+
+  // The current message was registered as a serious complaint.
+  escalated: z.boolean().optional(),
 });
 
 export type ChatState = z.infer<typeof ChatStateAnnotation>;

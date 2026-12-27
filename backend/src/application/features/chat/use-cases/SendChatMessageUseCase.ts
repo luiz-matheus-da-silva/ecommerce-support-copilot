@@ -7,7 +7,7 @@ type CompiledChatGraph = {
   invoke: (
     input: { messages: HumanMessage[]; locale?: string },
     config: InvokeConfig,
-  ) => Promise<{ messages: { text: string; name?: string; getType(): string }[] }>;
+  ) => Promise<{ messages: { text: string; name?: string; getType(): string }[]; escalated?: boolean }>;
 };
 
 // Use case: the application's "entry port" for this feature. The
@@ -19,13 +19,13 @@ type CompiledChatGraph = {
 export class SendChatMessageUseCase {
   private readonly graph: CompiledChatGraph;
 
-  private readonly onReturnRequested: () => Promise<void>;
+  private readonly onReviewNeeded: () => Promise<void>;
 
-  // `onReturnRequested` runs after the graph has finished, never inside it:
+  // `onReviewNeeded` runs after the graph has finished, never inside it:
   // the human review pauses, and that must not pause the customer's chat.
-  constructor(graph: CompiledChatGraph, onReturnRequested: () => Promise<void> = async () => {}) {
+  constructor(graph: CompiledChatGraph, onReviewNeeded: () => Promise<void> = async () => {}) {
     this.graph = graph;
-    this.onReturnRequested = onReturnRequested;
+    this.onReviewNeeded = onReviewNeeded;
   }
 
   async execute(question: string, sessionId: string, locale?: string): Promise<{ reply: string }> {
@@ -41,10 +41,10 @@ export class SendChatMessageUseCase {
     );
 
     const thisTurn = result.messages.slice(result.messages.findLastIndex((m) => m.getType() === 'human') + 1);
-    if (thisTurn.some((message) => message.name === 'request_return')) {
+    if (result.escalated || thisTurn.some((message) => message.name === 'request_return')) {
       // The request is already saved. A failure here is retried when staff
       // decides, so it must not cost the customer the reply.
-      await this.onReturnRequested().catch((error) => console.error('❌ Could not open the review:', error));
+      await this.onReviewNeeded().catch((error) => console.error('❌ Could not open the review:', error));
     }
 
     const lastMessage = result.messages.at(-1);

@@ -151,6 +151,7 @@ composable.
 Customer 1───N Order 1───N OrderItem N───1 Product
                  Order 1───0..1 Payment / Delivery / ReturnRequest
 Customer 1───N Conversation 1───N Message        (reserved, still unused)
+Complaint                                        (serious ones, waiting for a person)
 ```
 
 - **Customer**: id, name, email (unique), phone
@@ -197,7 +198,7 @@ this same catalog).
 | RF06 | The system can decide to call tools to fetch data | ✅ Phase 3 |
 | RF07 | The customer can ask questions about the catalog | ✅ Phase 4 |
 | RF08 | The customer can request a return/refund | ✅ Phase 5 (request only, a person decides) |
-| RF09 | Serious complaints or high-value refunds require human approval | 🟡 Phase 6 (returns above a limit; complaints not covered) |
+| RF09 | Serious complaints or high-value refunds require human approval | ✅ Phase 6 (returns above a limit) and Sprint 09 (safety, legal and fraud complaints) |
 | RF11 | Customer emails are masked in the data explorer and in chat replies | ✅ Phase 6 |
 | RF10 | Every generated reply goes through a safety/content check before being sent | ✅ Phase 7 |
 
@@ -221,6 +222,10 @@ Every reply is also reviewed before it is sent ([Spec 07](docs/specs/07-guardrai
 login, so anyone with an order number can see the order and request its return.
 `GET /customers`, `/products` and `/orders` (data explorer) are unauthenticated
 too. None of this is acceptable with real customers.
+
+Serious complaints wait for a person too ([Spec 09](docs/specs/09-serious-complaints.md)):
+`GET /staff/complaints` and `POST /staff/complaints/<id>/decision` with
+`{"decision":"accepted"}` or `"dismissed"`, same key.
 
 Approving or rejecting a return (needs `STAFF_API_KEY` in `backend/.env`):
 

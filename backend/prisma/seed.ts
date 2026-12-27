@@ -251,6 +251,7 @@ function chunk<T>(items: T[], size: number): T[][] {
 
 async function clearDatabase() {
   console.log('🧹 Clearing tables...');
+  await prisma.complaint.deleteMany();
   await prisma.message.deleteMany();
   await prisma.conversation.deleteMany();
   await prisma.orderItem.deleteMany();

@@ -44,6 +44,7 @@ function ports(found: Order = order, existing: ReturnRequest | null = null) {
     orders: { findByNumber: vi.fn().mockResolvedValue(found) },
     fulfilment: { findByOrderNumber: vi.fn().mockResolvedValue({ payment: null, delivery: null }) },
     products: { search: vi.fn().mockResolvedValue([]) },
+    complaints: { findPending: vi.fn(), findById: vi.fn(), listPending: vi.fn(), create: vi.fn(), decide: vi.fn() },
     returns: {
       findByOrderNumber: vi.fn().mockResolvedValue(existing),
       create: vi.fn().mockResolvedValue({ id: 'return-1', status: 'pending' }),

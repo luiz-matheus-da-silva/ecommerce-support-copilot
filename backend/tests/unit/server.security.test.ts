@@ -11,6 +11,7 @@ function server(options: { staffApiKey?: string; rateLimitPerMinute?: number } =
     {
       sendChatMessage: { execute } as never,
       returnReviews: { decide, listPending: vi.fn().mockResolvedValue([]) } as never,
+      complaintReviews: { decide, listPending: vi.fn().mockResolvedValue([]) } as never,
       listProducts: {} as never,
       listCustomers: {} as never,
       listOrders: {} as never,
@@ -30,6 +31,12 @@ function server(options: { staffApiKey?: string; rateLimitPerMinute?: number } =
 }
 
 describe('staff endpoints', () => {
+  it('keeps the complaint queue closed without the key', async () => {
+    const response = await server().app.inject({ method: 'GET', url: '/staff/complaints' });
+
+    expect(response.statusCode).toBe(401);
+  });
+
   it.each([undefined, 'Bearer wrong', KEY])('refuses authorization %o', async (authorization) => {
     const { decision, decide } = server();
 

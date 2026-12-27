@@ -2,6 +2,8 @@ import Fastify from 'fastify';
 import cors from '@fastify/cors';
 import rateLimit from '@fastify/rate-limit';
 import type { ReturnReviewService } from '../../application/features/returns/ReturnReviewService.ts';
+import type { ComplaintReviewService } from '../../application/features/complaints/ComplaintReviewService.ts';
+import { registerStaffComplaintsRoute } from './routes/staffComplaints.route.ts';
 import { registerStaffReturnsRoute } from './routes/staffReturns.route.ts';
 import type { SendChatMessageUseCase } from '../../application/features/chat/use-cases/SendChatMessageUseCase.ts';
 import type { ListProductsUseCase } from '../../application/features/products/use-cases/ListProductsUseCase.ts';
@@ -19,6 +21,7 @@ export type ServerUseCases = {
   listCustomers: ListCustomersUseCase;
   listOrders: ListOrdersUseCase;
   returnReviews: ReturnReviewService;
+  complaintReviews: ComplaintReviewService;
 };
 
 export type ServerOptions = {
@@ -46,6 +49,7 @@ export function createServer(useCases: ServerUseCases, options: ServerOptions) {
     registerCustomersRoute(routes, useCases.listCustomers);
     registerOrdersRoute(routes, useCases.listOrders);
     registerStaffReturnsRoute(routes, useCases.returnReviews, options.staffApiKey);
+    registerStaffComplaintsRoute(routes, useCases.complaintReviews, options.staffApiKey);
   });
 
   return app;

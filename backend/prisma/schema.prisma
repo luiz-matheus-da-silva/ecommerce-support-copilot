@@ -65,6 +65,21 @@ model ReturnRequest {
   @@map("return_requests")
 }
 
+// A serious complaint waiting for a person (Spec 09). `orderNumber` is what the
+// customer typed, so it is not a foreign key.
+model Complaint {
+  id          String   @id @default(uuid())
+  sessionId   String
+  category    String
+  message     String
+  orderNumber String?
+  status      String   @default("pending")
+  createdAt   DateTime @default(now())
+
+  @@index([status])
+  @@map("complaints")
+}
+
 model Order {
   id         String      @id @default(uuid())
   number     String      @unique

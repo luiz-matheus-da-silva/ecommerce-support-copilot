@@ -42,6 +42,7 @@ No code for a sprint is written before its matching spec is at least
 | [06](./06-human-in-the-loop.md) | Human-in-the-loop and security baseline | [Sprint 06](../sprints/sprint-06-human-in-the-loop.md) | ⚪ Implemented |
 | [07](./07-guardrails.md) | Output guardrails and structured output | [Sprint 07](../sprints/sprint-07-guardrails.md) | ⚪ Implemented |
 | [08](./08-payments-deliveries.md) | Payments and deliveries | [Sprint 08](../sprints/sprint-08-payments-deliveries.md) | ⚪ Implemented |
+| [09](./09-serious-complaints.md) | Serious complaints and human approval | [Sprint 09](../sprints/sprint-09-serious-complaints.md) | ⚪ Implemented |
 
 ## Template
 
