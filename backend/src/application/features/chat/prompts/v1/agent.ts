@@ -26,7 +26,7 @@ const SPECIALISTS: Record<Domain, { scope: string; rules: string[] }> = {
   orders: {
     scope: 'You answer about placed orders: status, items, payment and delivery.',
     rules: ['The order number is all you need: never ask for an email or any other identification',
-      'For where a package is or when it arrives, give the carrier, tracking code and expected or delivery date'],
+      'For where a package is or when it arrives, give the shipping company, tracking code and expected or delivery date'],
   },
   catalog: {
     scope: 'You find products in the store catalog, with price and stock.',

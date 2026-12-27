@@ -188,6 +188,10 @@ describe('Chat - tool calling and memory (E2E)', async () => {
     const whereIsIt = await replyTo(`Where is the package of order ${delivery.order.number}? Give me the tracking code.`);
     assert.ok(whereIsIt.includes(delivery.trackingCode), `no tracking code in: ${whereIsIt}`);
 
+    // Regression: "carrier" was once translated as a phone charger.
+    const inPortuguese = await replyTo('Quem está fazendo a entrega do meu pedido?');
+    assert.doesNotMatch(inPortuguese, /carregador/i);
+
     const howPaid = await replyTo('How did I pay for it?');
     const method = { pix: /pix/i, credit_card: /credit|card/i, boleto: /boleto|bank slip/i }[
       delivery.order.payment!.method as 'pix' | 'credit_card' | 'boleto'

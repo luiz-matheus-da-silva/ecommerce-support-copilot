@@ -44,7 +44,9 @@ export function createGetOrderStatusTool(
           paidAt: day(payment.paidAt),
         },
         delivery: delivery && {
-          carrier: delivery.carrier,
+          // Not "carrier": the local model translated that key into "Carregador"
+          // (a phone charger) in Portuguese.
+          shippingCompany: delivery.carrier,
           trackingCode: delivery.trackingCode,
           status: DELIVERY_STATUS_LABEL[delivery.status],
           shippedAt: day(delivery.shippedAt),
@@ -62,7 +64,7 @@ export function createGetOrderStatusTool(
     },
     {
       name: 'get_order_status',
-      description: 'Look up one order by its number: status, items, payment (method, status, installments), delivery (carrier, ' +
+      description: 'Look up one order by its number: status, items, payment (method, status, installments), delivery (shipping company, ' +
         'tracking code, shipping, expected and delivery dates) and any return request.',
       schema: z.object({
         orderNumber: z.string().trim().min(1).max(20).describe('Order number, e.g. ORD-000123'),
